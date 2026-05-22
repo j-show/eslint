@@ -1,6 +1,7 @@
 name: Npm Publish
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master
@@ -16,142 +17,127 @@ jobs:
   check-commit:
     runs-on: ubuntu-latest
     outputs:
-      should_run: ${{ steps.check.outputs.should_run }}
+      rule_modified: ${{ steps.check_rule.outputs.modified }}
+      config_modified: ${{ steps.check_config.outputs.modified }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Check commit message and author
         id: check
         run: |
-          # Get the latest commit message and author email
+          # 获取最新提交的提交信息和作者邮箱
           COMMIT_MSG=$(git log -1 --pretty=%B)
           COMMIT_AUTHOR_EMAIL=$(git log -1 --pretty=%ae)
 
           echo "Commit message: $COMMIT_MSG"
           echo "Commit author email: $COMMIT_AUTHOR_EMAIL"
 
-          # Check if commit message starts with "chore: upgrade packages version"
-          if [[ "$COMMIT_MSG" == "chore: upgrade packages version"* ]]; then
+          # 检查提交信息是否以 "chore: release packages" 开头
+          if [[ "$COMMIT_MSG" == "chore: release packages"* ]]; then
             echo "should_run=true" >> $GITHUB_OUTPUT
-            echo "Matched: commit message starts with 'chore: upgrade packages version'"
+            echo "匹配：提交信息以 'chore: release packages' 开头"
             exit 0
           fi
 
-          # Check if commit author is dev@jshow.org
+          # 检查提交作者是否为 dev@jshow.org
           if [ "$COMMIT_AUTHOR_EMAIL" != "dev@jshow.org" ]; then
             echo "should_run=false" >> $GITHUB_OUTPUT
-            echo "Matched: commit author is dev@jshow.org"
+            echo "跳过 CI：提交作者不是 dev@jshow.org"
             exit 0
           fi
 
           echo "should_run=false" >> $GITHUB_OUTPUT
-          echo "Skipping CI: commit message does not start with 'chore: upgrade packages version' and author is not dev@jshow.org"
+          echo "跳过 CI：提交信息不符合发布条件"
+
+      - name: Check for changes in packages/rule
+        id: check_rule
+        if: steps.check.outputs.should_run == 'true'
+        run: |
+          # 检查最后一次 commit message 是否包含 '- eslint-plugin-jshow'
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+
+          if echo "$COMMIT_MSG" | grep -q '\- eslint-plugin-jshow'; then
+            echo "modified=true" >> $GITHUB_OUTPUT
+          else
+            echo "modified=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Check for changes in packages/config
+        id: check_config
+        if: steps.check.outputs.should_run == 'true'
+        run: |
+          # 检查最后一次 commit message 是否包含 '- eslint-config-jshow'
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+
+          if echo "$COMMIT_MSG" | grep -q '\- eslint-config-jshow'; then
+            echo "modified=true" >> $GITHUB_OUTPUT
+          else
+            echo "modified=false" >> $GITHUB_OUTPUT
+          fi
 
   build-publish:
-    runs-on: ubuntu-latest
     needs: check-commit
-    if: needs.check-commit.outputs.should_run == 'true'
+    runs-on: ubuntu-latest
+    if: needs.check-commit.outputs.rule_modified == 'true' || needs.check-commit.outputs.config_modified == 'true'
     outputs:
-      check_config: ${{ steps.check_config.outputs.modified }}
-      check_rule: ${{ steps.check_rule.outputs.modified }}
-      config_version: ${{ steps.build_config.outputs.version }}
-      rule_version: ${{ steps.build_rule.outputs.version }}
       config_published: ${{ steps.build_config.outputs.version != '' }}
       rule_published: ${{ steps.build_rule.outputs.version != '' }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
-          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 11.1.2
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 20
-          registry-url: 'https://registry.npmjs.org/'
-          cache: 'pnpm'
-        # env:
-        #   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Get last commit
-        id: last_commit
-        run: |
-          if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
-            echo "sha=$(git rev-parse HEAD~1)" >> $GITHUB_OUTPUT
-          else
-            echo "sha=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
-          fi
+          node-version: 24
 
       # ========================================
-
-      - name: Check for changes in packages/rule
-        id: check_rule
-        run: |
-          COUNT=$(git diff --name-only ${{ steps.last_commit.outputs.sha }} ${{ github.sha }} -- packages/rule 2>/dev/null | wc -l | tr -d ' ')
-          echo "modified=$COUNT" >> $GITHUB_OUTPUT
-
-      - name: Check for changes in packages/config
-        id: check_config
-        run: |
-          COUNT=$(git diff --name-only ${{ steps.last_commit.outputs.sha }} ${{ github.sha }} -- packages/config 2>/dev/null | wc -l | tr -d ' ')
-          echo "modified=$COUNT" >> $GITHUB_OUTPUT
-
-      # ========================================
-
-      - name: Install Dependencies & Cleanup dist
-        if: steps.check_config.outputs.modified != '0' || steps.check_rule.outputs.modified != '0'
+      # 安装依赖并构建 dist 目录
+      - name: Check for changes & Build dist
         run: |
           # 删除可能干扰认证的 .npmrc 文件
-          rm -rf ./.npmrc ~/.npmrc
-          npm install -g npm@latest
-          pnpm install --no-frozen-lockfile
-          pnpm clean
+          rm -rf ./.npmrc
+          pnpm install --no-frozen-lockfile --ignore-scripts
+          pnpm build
 
       # ========================================
 
-      - name: Build packages/rule
-        if: steps.check_rule.outputs.modified != '0'
-        id: build_rule
+      # 预处理 eslint-plugin-jshow package.json
+      - name: Prepublish eslint-plugin-jshow to npm
+        if: needs.check-commit.outputs.rule_modified == 'true'
         run: |
-          node ./scripts/npm-publish.js -p rule
-          VERSION=$(node -p "require('./packages/rule/package.json').version")
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          pnpm build:rule
+          node ./scripts/release.mjs -p rule
 
-      - name: Publish eslint-plugin-jshow
-        if: steps.build_rule.outputs.version != ''
-        id: publish_rule
+      # 预处理 eslint-config-jshow package.json
+      - name: Prepublish eslint-config-jshow to npm
+        if: needs.check-commit.outputs.config_modified == 'true'
         run: |
-          cd packages/rule
-          npm publish --access public
-          echo "published=true" >> $GITHUB_OUTPUT
-          cd ../..
+          node ./scripts/release.mjs -p config
+
+      - name: Remove monorepo package.json
+        run: |
+          rm -rf ./package.json
 
       # ========================================
 
-      - name: Build packages/config
-        if: steps.check_config.outputs.modified != '0'
-        id: build_config
+      # 发布 eslint-plugin-jshow
+      - name: Publish eslint-plugin-jshow to npm
+        if: needs.check-commit.outputs.rule_modified == 'true'
         run: |
-          node ./scripts/npm-publish.js -p config
-          VERSION=$(node -p "require('./packages/config/package.json').version")
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          pnpm build:config
+          npx @jshow/cli publish ./packages/rule -p
 
-      - name: Publish eslint-config-jshow
-        if: steps.build_config.outputs.version != ''
-        id: publish_config
+      # 发布 eslint-config-jshow
+      - name: Publish eslint-config-jshow to npm
+        if: needs.check-commit.outputs.config_modified == 'true'
         run: |
-          cd packages/config
-          npm publish --access public
-          echo "published=true" >> $GITHUB_OUTPUT
-          cd ../..
+          npx @jshow/cli publish ./packages/config -p
