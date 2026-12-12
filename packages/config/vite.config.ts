@@ -1,17 +1,16 @@
 import path from 'node:path';
 
 import { defineConfig } from 'vite';
-import dts from 'vite-plugin-dts';
 
-import pkg from './package.json';
+import pkg from './package.json' with { type: 'json' };
 
 /**
  * 将相对路径解析为包根目录下的绝对路径，供多入口 `build.lib` 使用。
  *
- * @param p - 相对 `__dirname` 的路径片段
+ * @param p - 相对 `import.meta.dirname` 的路径片段
  * @returns 绝对路径
  */
-const resolve = (p: string) => path.resolve(__dirname, p);
+const resolve = (p: string) => path.resolve(import.meta.dirname, p);
 
 /**
  * 多入口映射：每个键对应发布子路径（如 `browser.mjs` / `browser.cjs`）。
@@ -38,40 +37,41 @@ const externals = new Set<string>([
 ]);
 
 /**
- * `eslint-config-jshow` 的 Vite library 构建配置：双格式输出 + `vite-plugin-dts` 生成类型声明。
+ * `eslint-config-jshow` 的 Vite library 构建配置：双格式输出。
  */
 export default defineConfig({
-  plugins: [
-    dts({
-      entryRoot: resolve('src'),
-      tsconfigPath: resolve('tsconfig.json')
-    })
-  ],
   build: {
     target: 'esnext',
-    emptyOutDir: true,
-    sourcemap: false,
-    minify: true,
     lib: {
-      entry: inputs.index
+      entry: inputs
     },
     rolldownOptions: {
       external: Array.from(externals),
-      input: inputs,
       output: [
         {
-          format: 'cjs',
-          exports: 'default',
-          entryFileNames: '[name].cjs',
-          chunkFileNames: 'chunks/[hash].cjs',
-          inlineDynamicImports: false
+          format: 'es',
+          entryFileNames: '[name].mjs',
+          chunkFileNames: 'chunks/[hash].mjs'
         },
         {
-          format: 'es',
-          exports: 'default',
-          entryFileNames: '[name].mjs',
-          chunkFileNames: 'chunks/[hash].mjs',
-          inlineDynamicImports: false
+          format: 'cjs',
+          exports: 'named',
+          entryFileNames: 'chunks/[name].cjs',
+          chunkFileNames: 'chunks/[hash].cjs',
+          plugins: [
+            {
+              name: 'commonjs-preset-entries',
+              generateBundle() {
+                for (const name of Object.keys(inputs)) {
+                  this.emitFile({
+                    type: 'asset',
+                    fileName: `${name}.cjs`,
+                    source: `module.exports = require('./chunks/${name}.cjs').default;\n`
+                  });
+                }
+              }
+            }
+          ]
         }
       ]
     }

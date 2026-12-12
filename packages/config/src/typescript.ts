@@ -1,8 +1,6 @@
 import typescriptEslint from 'typescript-eslint';
-import pluginEslint from '@typescript-eslint/eslint-plugin';
-import typescriptParser from '@typescript-eslint/parser';
 
-import type { ESLint, Linter } from 'eslint';
+import type { Linter } from 'eslint';
 import eslintJs from '@eslint/js';
 
 import pluginJshow from 'eslint-plugin-jshow';
@@ -36,12 +34,10 @@ const legacyConfigs: Linter.Config[] = buildCompat(
   typescriptEslint.configs.recommended,
   {
     plugins: {
-      '@typescript-eslint': pluginEslint as unknown as ESLint.Plugin,
       jshow: pluginJshow
     },
 
     languageOptions: {
-      parser: typescriptParser,
       parserOptions: {
         sourceType: 'module',
         ecmaVersion: 2020
@@ -311,3 +307,4 @@ const legacyConfigs: Linter.Config[] = buildCompat(
 );
 
 export default legacyConfigs;
+export { legacyConfigs as 'module.exports' };

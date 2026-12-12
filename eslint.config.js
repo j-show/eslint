@@ -8,11 +8,52 @@
 import jshowConfig from 'eslint-config-jshow';
 
 const prettierConfigs = await jshowConfig.prettier(process.cwd());
+const syntaxRestrictions = jshowConfig.node
+  .map(config => config.rules?.['no-restricted-syntax'])
+  .findLast(Array.isArray);
+const scriptExtension = /^#?[^?#]*\.(?:[cm]?[jt]s|[jt]sx)(?:[?#].*)?$/;
+const relativePrefix = /^\.{1,2}\x2f/;
+const indexSuffix = /^[^?#]*\x2findex(?:[?#].*)?$/;
+const relativeIndex = /^\.{1,2}\x2f(?:[^?#]*\x2f)?index(?:[?#].*)?$/;
 
 export default [
   ...jshowConfig.node,
   ...prettierConfigs,
   {
-    ignores: ['dist', 'node_modules', 'build', 'examples']
+    files: ['**/*.{ts,tsx,mts,cts}'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'error',
+      'no-restricted-globals': [
+        'error',
+        'module',
+        'exports',
+        'require',
+        '__dirname',
+        '__filename'
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...(syntaxRestrictions?.slice(1) ?? []),
+        {
+          selector: [
+            ...[scriptExtension, relativeIndex].map(
+              pattern =>
+                `:matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression, TSImportType) > Literal[value=${pattern}]`
+            ),
+            `ImportExpression > TemplateLiteral > TemplateElement[tail=true][value.cooked=${scriptExtension}]`,
+            `ImportExpression > TemplateLiteral:has(TemplateElement:first-child[value.cooked=${relativePrefix}]) > TemplateElement[tail=true][value.cooked=${indexSuffix}]`
+          ].join(', '),
+          message:
+            'Omit script extensions and the index filename in relative directory imports.'
+        },
+        {
+          selector: 'TSExportAssignment, TSImportEqualsDeclaration',
+          message: 'Use ECMAScript import and export syntax.'
+        }
+      ]
+    }
+  },
+  {
+    ignores: ['**/dist/**', '**/build/**', 'examples/**']
   }
 ];

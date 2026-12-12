@@ -1,13 +1,14 @@
 {
   "extends": "eslint-config-jshow/tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "noEmit": true,
+    "types": [
+      "node"
+    ]
+  },
   "include": [
-    "src",
-    "./global.d.ts"
-  ],
-  "exclude": [
-    "dist",
-    "test",
-    "tests",
-    "node_modules"
+    "global.d.ts",
+    "packages/*/*.config.ts"
   ]
 }

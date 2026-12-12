@@ -1,6 +1,6 @@
-import { type Linter } from 'eslint';
-
 import globals from 'globals';
+
+import type presets from '../public';
 
 import browser from './browser';
 import node from './node';
@@ -8,13 +8,6 @@ import prettier from './prettier';
 import react from './react';
 import typescript from './typescript';
 import vue from './vue';
-
-/**
- * 预设导出名，与 `config` 对象上的键一一对应。
- *
- * 用于在类型层面约束可组合的预设键，避免拼写错误。
- */
-type ConfigKey = 'typescript' | 'browser' | 'node' | 'react' | 'vue';
 
 /**
  * ESLint 配置集合
@@ -36,10 +29,7 @@ type ConfigKey = 'typescript' | 'browser' | 'node' | 'react' | 'vue';
  * ];
  * ```
  */
-const config: Record<ConfigKey, Linter.Config[]> & {
-  prettier: typeof prettier;
-  globals: typeof globals;
-} = {
+const config: typeof presets = {
   typescript,
   browser,
   node,
@@ -50,3 +40,4 @@ const config: Record<ConfigKey, Linter.Config[]> & {
 };
 
 export default config;
+export { config as 'module.exports' };

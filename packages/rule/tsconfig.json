@@ -2,13 +2,5 @@
   "extends": "../../tsconfig.json",
   "include": [
     "src"
-  ],
-  "exclude": [
-    "dist",
-    "node_modules"
-  ],
-  "compilerOptions": {
-    "baseUrl": ".",
-    "outDir": "./dist"
-  }
+  ]
 }

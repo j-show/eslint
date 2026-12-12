@@ -18,9 +18,9 @@
 
 - `eslint-config-jshow`: a heavily curated Flat Config preset with custom plugins and runtime-specific flavors.
 - `eslint-plugin-jshow`: companion rules that enforce explicit member accessibility, deterministic import/export ordering, and aggressive unused-code cleanup.
-- `examples/react` & `examples/vue`: real projects that showcase and regression-test every preset.
+- `examples/react` & `examples/vue`: standalone apps demonstrating the published React and Vue lint presets.
 
-The repository is managed with PNPM workspaces and builds through Vite-powered scripts that emit distributable artifacts into `dist/`.
+The pnpm workspace contains the two libraries under `packages/*`. Each example is an independent application.
 
 ---
 
@@ -29,7 +29,7 @@ The repository is managed with PNPM workspaces and builds through Vite-powered s
 | Package | Description |
 | --- | --- |
 | [`packages/config`](./packages/config) | Flat Config entry point with TypeScript, Browser, Node, React, and Vue presets. Automatically wires `eslint-plugin-jshow`, Prettier alignment, the in-house `jshow/sort-import` / `jshow/sort-export` rules, and unused import/variable policies. |
-| [`packages/rule`](./packages/rule) | Custom ESLint plugin that provides `explicit-member-accessibility`, `sort-export`, `sort-import`, `unused-import`, and `unused-variable`, each with safe autofixers. |
+| [`packages/rule`](./packages/rule) | Custom ESLint rules for import boundaries, import/export ordering, member accessibility and unused code. |
 
 ## Available Rules
 
@@ -43,6 +43,19 @@ Requires explicit accessibility modifiers on class properties and methods. Suppo
 - `ignoredNames`: `string[]` - List of member names to ignore
 - `staticAccessibility`: `'off' | 'explicit' | 'no-accessibility'` - Strategy for static members
 - `overrides`: Object with per-member-type overrides
+
+### `jshow/forbid-import`
+
+Enable this rule explicitly in your project's flat config. It forbids `.ts` and `.js` file extensions by default. Override the list with `forbidExts`. Relative paths and tsconfig path aliases must stay inside the importing package. Use npm package names for dependencies. Use `ignoreFiles` to skip source files by glob. It defaults to `[]`.
+
+```js
+import typescriptConfig from 'eslint-config-jshow/typescript';
+
+export default [
+  ...typescriptConfig,
+  { rules: { 'jshow/forbid-import': ['error', { ignoreFiles: ['src/generated/**'] }] } }
+];
+```
 
 ### `jshow/sort-import`
 
@@ -87,8 +100,8 @@ Detects and removes unused variable declarations, including destructured binding
 - **Battle-tested defaults** – Extends `@eslint/js`, `@typescript-eslint`, and Prettier recommendations plus jShow's internal conventions.
 - **Multi-runtime coverage** – One dependency configures browser, Node.js, React, and Vue projects while keeping naming plus import/export order consistent.
 - **Plugin included** – `eslint-plugin-jshow` is bundled automatically, so consumers don't manage extra dependencies or versions.
-- **Example-driven** – The React/Vue demos run in CI to validate every release of the presets.
-- **Modern tooling** – Built for ESLint 9 Flat Config and powered by `FlatCompat` for smooth interop with legacy plugins.
+- Pull requests targeting `master` lint the standalone React and Vue examples with their locked npm dependencies.
+- The React preset runs the existing `react/*` rules on ESLint 10 through `@eslint/compat`. The package manager may report a peer warning because `eslint-plugin-react@7.37.5` declares support through ESLint 9.
 - **Performance optimized** – Rules are implemented with performance in mind, using `Set` for O(1) lookups and efficient algorithms for large codebases.
 - **Well-documented** – Comprehensive JSDoc comments and detailed README files in both English and Chinese.
 
@@ -99,7 +112,8 @@ Detects and removes unused variable declarations, including destructured binding
 1. **Install dependencies**
 
    ```bash
-   pnpm add -D eslint eslint-config-jshow eslint-plugin-jshow
+   pnpm add -D eslint@^10 eslint-config-jshow typescript-eslint@^8 prettier@^3
+   pnpm add -D @typescript/native@npm:typescript@^7 typescript@npm:@typescript/typescript6@^6.0.2
    ```
 
 2. **Create `eslint.config.js`**
@@ -110,7 +124,7 @@ Detects and removes unused variable declarations, including destructured binding
    export default [...reactConfig];
    ```
 
-   Swap `react` with `browser`, `node`, `vue`, or omit the suffix to use the base TypeScript preset.
+   Swap `react` with `browser`, `node`, `vue`, or `typescript` for the base TypeScript preset.
 
    **Available presets:**
    - `eslint-config-jshow/typescript` - Base TypeScript configuration
@@ -195,11 +209,13 @@ export default [
 
 | Command | Description |
 | --- | --- |
+| `pnpm exec tsc` | Type-check the workspace Vite and Vitest configuration files with TypeScript 7. |
 | `pnpm build` | Cleans previous outputs then builds `eslint-plugin-jshow` and `eslint-config-jshow` sequentially. |
-| `pnpm build:rule` / `pnpm build:config` | Runs `vite build` inside the selected package and writes bundles to `packages/*/dist`. |
+| `pnpm build:rule` / `pnpm build:config` | Each package runs `vite build` once. The plugin writes each rule’s `.mjs`, `.cjs` and `.d.ts` files to `dist/rules/`. The config package copies its declarations from `packages/config/public/`. |
 | `pnpm test:rule` | Executes the Vitest-based RuleTester suite for the plugin. |
-| `pnpm test:react` / `pnpm test:vue` | Lints the example applications end-to-end. |
-| `pnpm preview:react` / `pnpm preview:vue` | Launches the Vite dev servers for manual validation. |
+| `pnpm --filter eslint-plugin-jshow test:dist` | After building, load each plugin bundle in isolation and type-check both import styles with TypeScript 7. |
+
+Use arrow functions for standalone functions and callbacks. Bind them to `const` when a name is needed. In TypeScript source, use ESM imports and re-exports without script extensions. Import directory entries by directory name, for example `./rules`. Vite resolves these paths. Keep extensions for resources such as `.vue`, `.css` and `.json`. The published packages support both default imports and direct `require()` on the supported Node.js versions. Use `module: "NodeNext"` for typed CommonJS consumers.
 
 ---
 
@@ -208,16 +224,26 @@ export default [
 - `examples/react` – A Tic-Tac-Toe style React + TypeScript app that stresses JSX, hooks, and component patterns.
 - `examples/vue` – A Vue 3 `<script setup>` demo that validates composition-API behavior and Vue-specific globals.
 
-Both demos consume the local build artifacts; run `pnpm preview:*` for manual testing or `pnpm test:*` to lint inside CI.
+Run ESLint directly in either example using pnpm 11 or newer:
+
+```sh
+cd examples/react  # or examples/vue
+pnpm install --frozen-lockfile
+pnpm lint
+```
+
+Each app installs its preset from npm. The locked `eslint-config-jshow@1.0.16` declares ESLint 9 support and imports `@eslint/js` without declaring it. The examples install `@eslint/js` explicitly and use `fixupConfigRules` from `@eslint/compat` to run the published rules on ESLint 10.
 
 ---
 
 ## Development Workflow
 
+GitHub Actions uses Node.js 24 and pnpm 12. The library workspace’s dependency catalog and overrides are in `pnpm-workspace.yaml`.
+
 1. `pnpm install`
 2. Modify sources under `packages/config` or `packages/rule`.
 3. `pnpm build` to refresh distributable outputs.
-4. `pnpm test:rule` plus `pnpm test:react` / `pnpm test:vue` to validate the rules and presets.
+4. Run `pnpm test` for the rules. Follow [Examples](#examples) to lint the standalone applications.
 
 ---
 

@@ -29,7 +29,7 @@
 
 | 导入路径 | 场景 | 内容 |
 | --- | --- | --- |
-| `eslint-config-jshow` | 基础 TypeScript | TypeScript 通用规则、Prettier 对齐、ES2020 + Vitest/Jest 全局、`jshow/*` 规则（含 `jshow/sort-import` / `jshow/sort-export`）、未使用导入清理。 |
+| `eslint-config-jshow/typescript` | 基础 TypeScript | TypeScript 通用规则、Prettier 对齐、ES2020 + Vitest/Jest 全局、`jshow/*` 规则（含 `jshow/sort-import` / `jshow/sort-export`）、未使用导入清理。 |
 | `eslint-config-jshow/browser` | 浏览器应用 | 基础预设 + 浏览器全局（`window`、`document`）、JSX 解析选项、`no-alert` 加固。 |
 | `eslint-config-jshow/node` | Node.js/脚本 | 基础预设 + Node 全局、CLI 友好放宽、偏好 `node:` 内建的 `jshow/sort-import` 分组、Node 特定安全规则。 |
 | `eslint-config-jshow/react` | React + JSX | 浏览器预设 + `eslint-plugin-react`、`eslint-plugin-react-hooks`，自动检测 React 版本，给 JSX 量身定制的 import 分组与规则调整。 |
@@ -40,12 +40,23 @@
 ## 安装
 
 ```bash
-pnpm add -D eslint eslint-config-jshow eslint-plugin-jshow
+pnpm add -D eslint@^10 eslint-config-jshow typescript-eslint@^8 prettier@^3
+pnpm add -D @typescript/native@npm:typescript@^7 typescript@npm:@typescript/typescript6@^6.0.2
 ```
 
-虽然预设已经依赖 `eslint-plugin-jshow`，显式安装可以保证锁文件在多 workspace 场景下更稳定。
+原生编译器提供 TypeScript 7 的 `tsc`，ESLint 解析器使用 TypeScript 6 兼容 API。
 
 ---
+
+## 共享 TypeScript 配置
+
+在项目的 `tsconfig.json` 中继承此预设，即可使用 ESNext 目标和 NodeNext 模块解析。预设支持 JavaScript 源文件、声明输出和旧式装饰器元数据。Vite 项目若只用 `tsc` 检查类型，可将 `module` 设为 `ESNext`、`noEmit` 设为 `true`。
+
+```json
+{
+  "extends": "eslint-config-jshow/tsconfig.base.json"
+}
+```
 
 ## 使用方式
 
@@ -53,7 +64,7 @@ pnpm add -D eslint eslint-config-jshow eslint-plugin-jshow
 
 ```js
 // eslint.config.js
-import tsPreset from 'eslint-config-jshow';
+import tsPreset from 'eslint-config-jshow/typescript';
 
 export default [...tsPreset];
 ```
@@ -94,7 +105,7 @@ export default [
 ### Monorepo 中混合多个预设
 
 ```js
-import tsPreset from 'eslint-config-jshow';
+import tsPreset from 'eslint-config-jshow/typescript';
 import reactPreset from 'eslint-config-jshow/react';
 import nodePreset from 'eslint-config-jshow/node';
 
@@ -148,7 +159,7 @@ export default [...otherPresets, ...prettierConfigs];
 1. 在仓库根目录执行 `pnpm install`。
 2. 修改 `packages/config/src` 下的配置源码。
 3. 运行 `pnpm -F eslint-config-jshow build`（或 `pnpm build:config`）生成新的 `dist/`。
-4. 使用 `examples/react`、`examples/vue` 做手动验证。
+4. 体验已发布的预设时，进入任一独立示例，运行 `pnpm install --frozen-lockfile` 和 `pnpm lint`。
 
 ---
 

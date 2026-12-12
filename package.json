@@ -1,5 +1,6 @@
 {
   "name": "jshow-eslint",
+  "type": "module",
   "description": "ESLint for jShow",
   "license": "MIT",
   "homepage": "https://github.com/j-show/eslint",
@@ -11,11 +12,9 @@
     "url": "https://github.com/j-show/eslint/issues"
   },
   "private": true,
-  "workspaces": [
-    "packages/*"
-  ],
   "engines": {
-    "pnpm": ">=10"
+    "pnpm": ">=11",
+    "node": "^22.13.0 || >=24"
   },
   "scripts": {
     "prepare": "husky",
@@ -26,16 +25,13 @@
     "upgrade:all": "pnpm upgrade:rule && pnpm upgrade:config",
     "upgrade:config": "node ./scripts/upgrade.mjs -p config",
     "upgrade:rule": "node ./scripts/upgrade.mjs -p rule",
-    "test": "pnpm test:rule && pnpm test:react && pnpm test:vue",
-    "test:rule": "pnpm -F eslint-plugin-jshow test --run",
-    "test:react": "cd examples/react && pnpm test",
-    "test:vue": "cd examples/vue && pnpm test",
-    "preview:react": "cd examples/react && pnpm preview",
-    "preview:vue": "cd examples/vue && pnpm preview"
+    "test": "pnpm test:rule",
+    "test:rule": "pnpm -F eslint-plugin-jshow test --run"
   },
   "devDependencies": {
     "@types/node": "^22",
     "@types/common-tags": "^1",
+    "@typescript/native": "catalog:",
     "eslint": "catalog:",
     "eslint-config-jshow": "workspace:*",
     "eslint-config-prettier": "catalog:",
@@ -50,23 +46,8 @@
     "semver": "^7.7.3",
     "typescript": "catalog:",
     "vite": "^8",
-    "vite-plugin-dts": "^5",
     "vitest": "^4",
     "common-tags": "^1",
     "lodash-es": "^4.17.21"
-  },
-  "pnpm": {
-    "overrides": {
-      "typescript": "catalog:",
-      "typescript-eslint": "catalog:",
-      "eslint": "catalog:",
-      "eslint-config-jshow": "workspace:*",
-      "eslint-config-prettier": "catalog:",
-      "eslint-plugin-jshow": "workspace:*",
-      "eslint-plugin-prettier": "catalog:",
-      "eslint-plugin-react": "catalog:",
-      "eslint-plugin-react-hooks": "catalog:",
-      "eslint-plugin-vue": "catalog:"
-    }
   }
 }

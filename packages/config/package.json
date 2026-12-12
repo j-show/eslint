@@ -1,5 +1,6 @@
 {
   "name": "eslint-config-jshow",
+  "type": "module",
   "version": "1.0.17",
   "description": "ESLint config for jshow",
   "keywords": [
@@ -22,27 +23,27 @@
     },
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./typescript": {
-      "types": "./dist/typescript.d.ts",
+      "types": "./dist/preset.d.ts",
       "import": "./dist/typescript.mjs",
       "require": "./dist/typescript.cjs"
     },
     "./browser": {
-      "types": "./dist/browser.d.ts",
+      "types": "./dist/preset.d.ts",
       "import": "./dist/browser.mjs",
       "require": "./dist/browser.cjs"
     },
     "./node": {
-      "types": "./dist/node.d.ts",
+      "types": "./dist/preset.d.ts",
       "import": "./dist/node.mjs",
       "require": "./dist/node.cjs"
     },
     "./react": {
-      "types": "./dist/react.d.ts",
+      "types": "./dist/preset.d.ts",
       "import": "./dist/react.mjs",
       "require": "./dist/react.cjs"
     },
     "./vue": {
-      "types": "./dist/vue.d.ts",
+      "types": "./dist/preset.d.ts",
       "import": "./dist/vue.mjs",
       "require": "./dist/vue.cjs"
     },
@@ -51,6 +52,9 @@
       "import": "./dist/prettier.mjs",
       "require": "./dist/prettier.cjs"
     }
+  },
+  "engines": {
+    "node": ">=22"
   },
   "scripts": {
     "build": "vite build"
@@ -71,12 +75,13 @@
     "eslint-config-prettier": "catalog:",
     "eslint-plugin-prettier": "catalog:",
     "globals": "^17",
-    "vue-eslint-parser": "catalog:"
+    "vue-eslint-parser": "catalog:",
+    "@eslint/js": "catalog:",
+    "@eslint/compat": "^2.1.1"
   },
   "devDependencies": {
     "@types/node": "^22",
-    "@typescript-eslint/eslint-plugin": "catalog:",
-    "@typescript-eslint/parser": "catalog:",
-    "@eslint/js": "catalog:"
+    "@typescript/native": "catalog:",
+    "typescript": "catalog:"
   }
 }

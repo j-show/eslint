@@ -842,7 +842,7 @@ const create: ESLintUtils.RuleCreateAndOptions<
   const option = context.options?.[0] || defaultOptions?.[0] || DEFAULT_OPTION;
 
   // 获取源码访问对象，后续用于操作与分析文本内容
-  const sourceCode = context.getSourceCode();
+  const sourceCode = context.sourceCode;
 
   // 判断是否存在自定义 groups 配置
   const providedOption = context.options?.[0];
@@ -929,4 +929,4 @@ const rule = ESLintUtils.RuleCreator(
   create
 });
 
-export default { name, rule };
+export default { name, rule } as const;

@@ -1,47 +1,77 @@
 import path from 'node:path';
 
+import ts from 'typescript';
+import dts from 'unplugin-dts/vite';
 import { defineConfig } from 'vite';
-import dts from 'vite-plugin-dts';
 
-import pkg from './package.json';
+import pkg from './package.json' with { type: 'json' };
 
-/**
- * @param p - 相对 `__dirname` 的路径
- * @returns 绝对路径
- */
-const resolve = (p: string) => path.resolve(__dirname, p);
+const dependencies = Object.keys({
+  ...pkg.dependencies,
+  ...pkg.peerDependencies,
+  ...pkg.devDependencies
+});
 
-/**
- * 外部化依赖集合，避免把 ESLint/typescript-eslint 等运行时 peer 打进插件包。
- */
-const externals = new Set<string>([
-  ...Object.keys(pkg.peerDependencies ?? {}),
-  ...Object.keys(pkg.dependencies ?? {}),
-  ...Object.keys(pkg.devDependencies ?? {})
-]);
+const modules = {
+  preserveModules: true,
+  preserveModulesRoot: path.resolve(import.meta.dirname, 'src')
+};
 
-/**
- * `eslint-plugin-jshow` 单入口构建：CJS/ESM 双格式 + dts。
- */
 export default defineConfig({
+  define: {
+    __PLUGIN_META__: JSON.stringify({ name: pkg.name, version: pkg.version })
+  },
   plugins: [
     dts({
-      entryRoot: resolve('src'),
-      tsconfigPath: resolve('tsconfig.json')
+      entryRoot: 'src',
+      // Both runtime formats share the same declaration files.
+      aliases: [
+        { find: /^\.\/rules$/, replacement: './rules/index.d.ts' },
+        { find: /^(\.{1,2}\/(?:[\w-]+\/)*[\w-]+)$/, replacement: '$1.d.ts' }
+      ],
+      // unplugin-dts emits named imports; direct .d.ts imports must be type-only.
+      beforeWriteFile: (_file, content) => ({
+        content: content.replace(
+          /^import (?=\{[^}\n]*\} from '\.{1,2}\/[^'\n]+\.d\.ts';)/gm,
+          'import type '
+        )
+      }),
+      afterDiagnostic: diagnostics => {
+        const error = diagnostics.find(
+          issue => issue.category === ts.DiagnosticCategory.Error
+        );
+        if (error)
+          throw new Error(
+            ts.flattenDiagnosticMessageText(error.messageText, '\n')
+          );
+      }
     })
   ],
   build: {
     target: 'esnext',
-    emptyOutDir: true,
-    sourcemap: false,
-    minify: true,
     lib: {
-      entry: resolve('src/index.ts'),
-      formats: ['cjs', 'es'],
-      fileName: format => `index.${format === 'es' ? 'mjs' : 'cjs'}`
+      entry: path.resolve(import.meta.dirname, 'src/index.ts')
     },
     rolldownOptions: {
-      external: [/^node:/, ...Array.from(externals)]
+      external: id =>
+        id.startsWith('node:') ||
+        dependencies.some(name => id === name || id.startsWith(name + '/')),
+      output: [
+        {
+          ...modules,
+          format: 'es',
+          entryFileNames: '[name].mjs',
+          chunkFileNames: '[name]-[hash].mjs'
+        },
+        {
+          ...modules,
+          format: 'cjs',
+          entryFileNames: '[name].cjs',
+          exports: 'named',
+          footer: chunk =>
+            chunk.isEntry ? 'module.exports = exports.default;' : ''
+        }
+      ]
     }
   }
 });

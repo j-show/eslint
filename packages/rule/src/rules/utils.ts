@@ -1,6 +1,5 @@
-import { rules as TSESLintRules } from '@typescript-eslint/eslint-plugin';
 import { AST_NODE_TYPES } from '@typescript-eslint/types';
-import { TSESLint, type TSESTree } from '@typescript-eslint/utils';
+import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 
 import { type ReportIssueFunc } from './types';
 
@@ -224,55 +223,4 @@ export const getContextReportIssue = <
   };
 
   return reportIssue;
-};
-
-/**
- * 获取已有规则的监听器
- *
- * 尝试复用 @typescript-eslint 已有规则的 listener。
- * 主要用于在插件内消费官方规则时保留原有逻辑。
- *
- * @template ID - 消息 ID 类型
- * @template OPT - 规则选项类型
- *
- * @param name - 规则名称，如 '@typescript-eslint/no-unused-vars'
- * @param context - ESLint 规则上下文对象
- * @returns 返回规则的 AST 监听器对象，如果规则不存在则返回空对象
- *
- * @example
- * ```ts
- * const listener = getRuleListener('@typescript-eslint/no-unused-vars', context);
- * return {
- *   ...listener,
- *   VariableDeclaration: node => {
- *     // 自定义逻辑
- *   }
- * };
- * ```
- */
-export const getRuleListener = <
-  ID extends string,
-  OPT extends readonly unknown[]
->(
-  name: string,
-  context: TSESLint.RuleContext<ID, OPT>
-) => {
-  // 优先从 @typescript-eslint/eslint-plugin 中直接读取规则实现
-  const ruleModule = TSESLintRules[name] as unknown as
-    | TSESLint.RuleModule<ID, OPT>
-    | undefined;
-
-  if (ruleModule) {
-    return ruleModule.create(context);
-  }
-
-  // 插件包未命中时 fallback 到 ESLint 注册表，保持兼容性
-  try {
-    const fallbackRule = new TSESLint.Linter()
-      .getRules()
-      .get(name) as unknown as TSESLint.RuleModule<ID, OPT> | undefined;
-    return fallbackRule?.create(context) ?? {};
-  } catch {
-    return {};
-  }
 };

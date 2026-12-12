@@ -29,26 +29,36 @@ All presets expose `Linter.Config[]` arrays that can be spread directly inside a
 
 | Import Path | Target | Includes |
 | --- | --- | --- |
-| `eslint-config-jshow` | Base TypeScript | Core TypeScript rules, Prettier integration, globals for ES2020 + Vitest/Jest, `jshow/*` rules (including `jshow/sort-import` / `jshow/sort-export`), unused import removal. |
+| `eslint-config-jshow/typescript` | Base TypeScript | Core TypeScript rules, Prettier integration, globals for ES2020 + Vitest/Jest, `jshow/*` rules (including `jshow/sort-import` / `jshow/sort-export`), unused import removal. |
 | `eslint-config-jshow/browser` | Browsers | Base TypeScript + browser globals (`window`, `document`), JSX parser options, `no-alert` hardening. |
 | `eslint-config-jshow/node` | Node.js & tooling | Base TypeScript + Node globals, relaxed CLI patterns, `jshow/sort-import` groups preferring `node:` built-ins, Node-specific safety rules. |
 | `eslint-config-jshow/react` | React + JSX | Browser preset + `eslint-plugin-react` + `eslint-plugin-react-hooks`, auto-detected React version, JSX-specific import groups, sensible relaxations (`react/react-in-jsx-scope` off, etc.). |
 | `eslint-config-jshow/vue` | Vue 3 | Browser preset + `eslint-plugin-vue` flat recommendations, `vue-eslint-parser`, Vue globals, `<script setup>` friendly overrides. |
 
-Each preset stays compatible with ESLint 9's Flat Config through the internal `buildCompat` helper.
+Each preset stays compatible with ESLint 10's flat config through the internal `buildCompat` helper.
 
 ---
 
 ## Installation
 
 ```bash
-pnpm add -D eslint eslint-config-jshow eslint-plugin-jshow
-# or npm/yarn if you prefer
+pnpm add -D eslint@^10 eslint-config-jshow typescript-eslint@^8 prettier@^3
+pnpm add -D @typescript/native@npm:typescript@^7 typescript@npm:@typescript/typescript6@^6.0.2
 ```
 
-Even though the preset already depends on `eslint-plugin-jshow`, explicitly installing it keeps your lockfile consistent across workspaces.
+The native compiler provides TypeScript 7's `tsc`. The ESLint parser uses the TypeScript 6 compatibility API.
 
 ---
+
+## Shared TypeScript configuration
+
+Extend the published preset in your `tsconfig.json` to target ESNext with NodeNext module resolution. It supports JavaScript inputs, declaration output and legacy decorator metadata. For Vite projects that only use `tsc` for type checking, set `module` to `ESNext` and `noEmit` to `true`.
+
+```json
+{
+  "extends": "eslint-config-jshow/tsconfig.base.json"
+}
+```
 
 ## Usage
 
@@ -56,7 +66,7 @@ Create `eslint.config.js` and spread whichever preset you need:
 
 ```js
 // eslint.config.js
-import tsPreset from 'eslint-config-jshow';
+import tsPreset from 'eslint-config-jshow/typescript';
 
 export default [...tsPreset];
 ```
@@ -99,7 +109,7 @@ export default [
 Different workspaces can reuse the same `eslint.config.js` by conditionally spreading presets:
 
 ```js
-import tsPreset from 'eslint-config-jshow';
+import tsPreset from 'eslint-config-jshow/typescript';
 import reactPreset from 'eslint-config-jshow/react';
 import nodePreset from 'eslint-config-jshow/node';
 
@@ -157,7 +167,7 @@ This package is built with Vite. When hacking on the configuration itself:
 1. Run `pnpm install` at the repository root.
 2. Edit files under `packages/config/src`.
 3. Execute `pnpm -F eslint-config-jshow build` (or `pnpm build:config` from the root) to refresh the `dist/` output.
-4. Use `examples/react` and `examples/vue` to manually verify lint results.
+4. To try the published preset, run `pnpm install --frozen-lockfile` and `pnpm lint` in either standalone example.
 
 ---
 

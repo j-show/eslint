@@ -1,38 +1,42 @@
-import { type ESLint } from 'eslint';
+import type { TSESLint } from '@typescript-eslint/utils';
+
+import type { ESLint } from 'eslint';
 
 import explicitMemberAccessibility from './explicit-member-accessibility';
+import forbidImport from './forbid-import';
 import sortExport from './sort-export';
 import sortImport from './sort-import';
 import unusedImport from './unused-import';
 import unusedVariable from './unused-variable';
 
-/**
- * 规则清单
- *
- * 所有自定义 ESLint 规则的注册表。外层插件入口只需同步更新此对象即可。
- * 每个规则都通过 `[ruleName]: ruleImplementation` 的形式注册。
- *
- * @example
- * ```js
- * // 使用示例
- * export default [
- *   {
- *     plugins: {
- *       jshow: jshowPlugin
- *     },
- *     rules: {
- *       'jshow/explicit-member-accessibility': 'error',
- *       'jshow/sort-import': 'error',
- *       'jshow/unused-import': 'error'
- *     }
- *   }
- * ];
- * ```
- */
+type ESLintRule = NonNullable<ESLint.Plugin['rules']>[string];
+
+type NamedRule<
+  Message extends string,
+  Options extends readonly unknown[]
+> = TSESLint.RuleModule<Message, Options> & { name: string };
+
+/** 保留规则的选项和消息类型，同时支持 ESLint 的 create 上下文。 */
+type PluginRule<
+  Message extends string,
+  Options extends readonly unknown[]
+> = NamedRule<Message, Options> & Pick<ESLintRule, 'create'>;
+
+const asPluginRule = <
+  Message extends string,
+  Options extends readonly unknown[]
+>(
+  rule: NamedRule<Message, Options>
+): PluginRule<Message, Options> => rule as PluginRule<Message, Options>;
+
+/** 发布给 ESLint 的规则清单。 */
 export const rules = {
-  [explicitMemberAccessibility.name]: explicitMemberAccessibility.rule,
-  [sortExport.name]: sortExport.rule,
-  [sortImport.name]: sortImport.rule,
-  [unusedImport.name]: unusedImport.rule,
-  [unusedVariable.name]: unusedVariable.rule
-} as unknown as ESLint.Plugin['rules'];
+  [explicitMemberAccessibility.name]: asPluginRule(
+    explicitMemberAccessibility.rule
+  ),
+  [forbidImport.name]: asPluginRule(forbidImport.rule),
+  [sortExport.name]: asPluginRule(sortExport.rule),
+  [sortImport.name]: asPluginRule(sortImport.rule),
+  [unusedImport.name]: asPluginRule(unusedImport.rule),
+  [unusedVariable.name]: asPluginRule(unusedVariable.rule)
+};

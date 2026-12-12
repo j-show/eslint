@@ -1,4 +1,5 @@
 import unusedVariable from '../../src/rules/unused-variable';
+import ambientExport from '../fixtures/ambient-export.txt?raw';
 import { testRun } from '../utils';
 
 testRun(unusedVariable.name, unusedVariable.rule, {
@@ -33,6 +34,9 @@ testRun(unusedVariable.name, unusedVariable.rule, {
     },
     {
       code: 'export const shouldSkip = 1;'
+    },
+    {
+      code: ambientExport
     },
     {
       code: 'const _temp = 1; const _cache = 2;',

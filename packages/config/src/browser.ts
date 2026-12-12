@@ -43,3 +43,4 @@ const legacyConfigs: Linter.Config[] = buildCompat(...typescriptConfigs, {
 });
 
 export default legacyConfigs;
+export { legacyConfigs as 'module.exports' };

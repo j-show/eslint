@@ -1,25 +1,26 @@
 {
-  "name": "vue",
-  "version": "0.0.0",
+  "name": "example-vue",
+  "private": true,
   "type": "module",
+  "version": "0.0.0",
   "scripts": {
-    "preview": "vite",
-    "test": "eslint . --report-unused-disable-directives --max-warnings 0"
+    "dev": "vite",
+    "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
+    "test": "pnpm run lint"
   },
   "dependencies": {
     "vue": "^3.4.18"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.0.4",
+    "@eslint/compat": "^2.1.1",
+    "@eslint/js": "^10",
+    "@vitejs/plugin-vue": "^6",
     "vite": "^7",
-    "vue-tsc": "^3.1.5",
-    "eslint": "^9",
+    "eslint": "^10",
     "typescript-eslint": "^8",
-    "eslint-config-prettier": "latest",
-    "eslint-plugin-prettier": "latest",
-    "eslint-plugin-vue": "latest",
-    "vue-eslint-parser": "latest",
-    "eslint-config-jshow": "workspace:*",
-    "eslint-plugin-jshow": "workspace:*"
+    "eslint-config-jshow": "^1.0.16",
+    "prettier": "^3",
+    "@typescript/native": "npm:typescript@^7",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }

@@ -18,9 +18,9 @@
 
 - `eslint-config-jshow`：高度定制的 Flat Config 预设，集成自研插件并按运行时拆分不同风味。
 - `eslint-plugin-jshow`：涵盖显式访问修饰符、导入/导出排序与未使用代码清理的规则集。
-- `examples/react` 与 `examples/vue`：真实项目示例，用于展示与回归每个预设。
+- `examples/react` 与 `examples/vue`：独立项目，展示已发布的 React 和 Vue 预设在实际源码中的用法。
 
-仓库使用 PNPM workspace 管理，借助 Vite 构建脚本生成 `dist/` 产物。
+pnpm 工作区只包含 `packages/*` 下的两个库。每个示例都是独立应用。
 
 ---
 
@@ -29,7 +29,7 @@
 | Package | 说明 |
 | --- | --- |
 | [`packages/config`](./packages/config) | Flat Config 入口，内置 TypeScript、Browser、Node、React、Vue 预设，并自动启用 `eslint-plugin-jshow`、Prettier 对齐、自研 `jshow/sort-import` / `jshow/sort-export` 以及未使用导入/变量策略。 |
-| [`packages/rule`](./packages/rule) | 自研 ESLint 插件，提供 `explicit-member-accessibility`、`sort-export`、`sort-import`、`unused-import`、`unused-variable` 五条规则及安全的自动修复。 |
+| [`packages/rule`](./packages/rule) | 自研 ESLint 插件，提供导入边界、导入与导出排序、成员可见性和未使用代码检查。 |
 
 ## 可用规则
 
@@ -43,6 +43,19 @@
 - `ignoredNames`: `string[]` - 要忽略的成员名称列表
 - `staticAccessibility`: `'off' | 'explicit' | 'no-accessibility'` - 静态成员的策略
 - `overrides`: 对象，可按成员类型（constructors、methods、properties 等）单独配置
+
+### `jshow/forbid-import`
+
+在项目的 Flat Config 中显式启用。默认禁止导入路径以 `.ts` 或 `.js` 结尾，`forbidExts` 可覆盖此列表。相对路径和 `tsconfig` 的 `paths` 别名必须指向当前包内，其他包通过 npm 包名导入。可用 `ignoreFiles` 按 glob 跳过源文件，默认值为 `[]`。
+
+```js
+import typescriptConfig from 'eslint-config-jshow/typescript';
+
+export default [
+  ...typescriptConfig,
+  { rules: { 'jshow/forbid-import': ['error', { ignoreFiles: ['src/generated/**'] }] } }
+];
+```
 
 ### `jshow/sort-import`
 
@@ -87,8 +100,8 @@
 - **实战默认值**：在 `@eslint/js`、`@typescript-eslint` 与 Prettier 之上叠加团队经验。
 - **多运行时覆盖**：一次安装即可兼容浏览器、Node.js、React、Vue，保持统一的命名与 import/export 排序。
 - **插件即服务**：`eslint-plugin-jshow` 随配置自动加载，无需额外版本管理。
-- **示例驱动**：React/Vue 示例在 CI 中执行，确保发布时的真实体验。
-- **现代工具链**：面向 ESLint 9 Flat Config，借 `FlatCompat` 兼容传统插件生态。
+- 目标分支为 `master` 的 PR 会在两个独立示例中安装各自锁定的 npm 依赖并运行 lint。
+- React 预设通过 `@eslint/compat` 在 ESLint 10 上运行现有 `react/*` 规则。`eslint-plugin-react@7.37.5` 声明的 ESLint 支持范围止于 9，安装时可能提示 peer 版本不匹配。
 - **性能优化**：规则实现注重性能，使用 `Set` 实现 O(1) 查找，适合大型代码库。
 - **文档完善**：提供详细的 JSDoc 注释和中英文 README 文档。
 
@@ -99,7 +112,8 @@
 1. **安装依赖**
 
    ```bash
-   pnpm add -D eslint eslint-config-jshow eslint-plugin-jshow
+   pnpm add -D eslint@^10 eslint-config-jshow typescript-eslint@^8 prettier@^3
+   pnpm add -D @typescript/native@npm:typescript@^7 typescript@npm:@typescript/typescript6@^6.0.2
    ```
 
 2. **创建 `eslint.config.js`**
@@ -110,7 +124,7 @@
    export default [...reactConfig];
    ```
 
-   将 `react` 替换为 `browser`、`node`、`vue` 或默认的 TypeScript 预设即可。
+   将 `react` 替换为 `browser`、`node`、`vue` 或 `typescript` 即可。
 
    **可用预设：**
    - `eslint-config-jshow/typescript` - TypeScript 基础配置
@@ -195,11 +209,13 @@ export default [
 
 | 命令 | 说明 |
 | --- | --- |
+| `pnpm exec tsc` | 使用 TypeScript 7 检查工作区的 Vite 和 Vitest 配置。 |
 | `pnpm build` | 清理旧产物后依次构建 `eslint-plugin-jshow` 与 `eslint-config-jshow`。 |
-| `pnpm build:rule` / `pnpm build:config` | 在指定包内运行 `vite build`，输出到 `packages/*/dist`。 |
+| `pnpm build:rule` / `pnpm build:config` | 两个包各运行一次 `vite build`。规则包将每条规则的 `.mjs`、`.cjs` 和 `.d.ts` 文件写入 `dist/rules/`。预设包从 `packages/config/public/` 复制声明。 |
 | `pnpm test:rule` | 使用 Vitest RuleTester 套件验证插件规则。 |
-| `pnpm test:react` / `pnpm test:vue` | 在示例应用中执行 ESLint。 |
-| `pnpm preview:react` / `pnpm preview:vue` | 启动示例项目的 Vite 开发服务器进行手动验证。 |
+| `pnpm --filter eslint-plugin-jshow test:dist` | 构建后分别加载独立的规则包入口，并用 TypeScript 7 检查两种导入方式。 |
+
+独立函数和回调使用箭头函数，需要通过名称引用时赋给 `const`。TypeScript 源码使用 ESM 导入和再导出，由 Vite 解析。脚本路径省略扩展名，目录入口直接写目录名，如 `./rules`。Vue 组件、样式和 JSON 资源保留扩展名。发布包在支持的 Node.js 版本上同时提供默认导入和直接 `require()`。CommonJS 项目做类型检查时使用 `module: "NodeNext"`。
 
 ---
 
@@ -208,16 +224,26 @@ export default [
 - `examples/react`：井字棋 Demo，聚焦 React + TypeScript + JSX 规则行为。
 - `examples/vue`：Vue 3 `<script setup>` Demo，强调组合式 API 与 Vue 特定全局。
 
-它们都直接依赖本地构建，可通过 `pnpm preview:*` 或 `pnpm test:*` 进行验证。
+使用 pnpm 11 及以上版本，在任一示例目录直接运行 ESLint：
+
+```sh
+cd examples/react  # 或 examples/vue
+pnpm install --frozen-lockfile
+pnpm lint
+```
+
+两个示例各自从 npm 安装预设。锁定的 `eslint-config-jshow@1.0.16` 声明支持 ESLint 9，且导入了未声明的依赖 `@eslint/js`。示例显式安装 `@eslint/js`，并用 `@eslint/compat` 的 `fixupConfigRules` 在 ESLint 10 下运行已发布的规则。
 
 ---
 
 ## 开发流程
 
+GitHub Actions 使用 Node.js 24 和 pnpm 12。两个库的共享依赖版本和覆盖规则维护在 `pnpm-workspace.yaml`。
+
 1. `pnpm install`
 2. 在 `packages/config` 或 `packages/rule` 中修改源码。
 3. `pnpm build` 生成最新 `dist/`。
-4. `pnpm test:rule`、`pnpm test:react`、`pnpm test:vue` 验证规则与配置。
+4. 运行 `pnpm test` 验证规则，按[示例项目](#示例项目)运行应用的 lint。
 
 ---
 

@@ -141,7 +141,7 @@ const getAccessibilityFixer = (
   char: string,
   newChar: string = ''
 ) => {
-  return function (fixer: TSESLint.RuleFixer): TSESLint.RuleFix {
+  return (fixer: TSESLint.RuleFixer): TSESLint.RuleFix => {
     const tokens = code.getTokens(node);
 
     let changRange: TSESLint.AST.Range = [0, 0];
@@ -571,7 +571,7 @@ const create: ESLintUtils.RuleCreateAndOptions<
   const reportIssue = getContextReportIssue(context);
 
   // 6. 获取当前的 sourceCode 对象，便于 fixer 与位置定位使用
-  const sourceCode = context.getSourceCode();
+  const sourceCode = context.sourceCode;
 
   // 7. 返回 AST 节点类型映射的各成员检查函数
   //    这部分实现与 TS/JS AST 结构解耦，分别处理不同节点类型
@@ -694,4 +694,4 @@ const rule = ESLintUtils.RuleCreator(
   create
 });
 
-export default { name, rule };
+export default { name, rule } as const;

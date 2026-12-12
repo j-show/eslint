@@ -1,19 +1,21 @@
 {
-  "extends": "../../tsconfig.json",
-  "include": [
-    "src"
-  ],
-  "exclude": [
-    "dist",
-    "node_modules"
-  ],
   "compilerOptions": {
-    "baseUrl": ".",
-    "jsx": "preserve",
     "target": "ESNext",
+    "skipLibCheck": true,
+    "jsx": "preserve",
     "lib": [
+      "ESNext",
       "DOM",
-      "ES2017"
-    ]
-  }
+      "DOM.Iterable"
+    ],
+    "types": [
+      "vite/client"
+    ],
+    "noEmit": true,
+    "jsxImportSource": "vue"
+  },
+  "include": [
+    "src",
+    "vite.config.ts"
+  ]
 }

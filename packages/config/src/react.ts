@@ -1,4 +1,5 @@
 import type { ESLint, Linter } from 'eslint';
+import { fixupConfigRules } from '@eslint/compat';
 
 import pluginReact from 'eslint-plugin-react';
 import pluginReactHooks from 'eslint-plugin-react-hooks';
@@ -39,11 +40,9 @@ const reactConfigs = pluginReact.configs.flat as unknown as Record<
  */
 const legacyConfigs: Linter.Config[] = buildCompat(
   ...browserConfigs,
-  reactConfigs['recommended'],
-  reactConfigs['jsx-runtime'],
+  ...fixupConfigRules([reactConfigs.recommended, reactConfigs['jsx-runtime']]),
   {
     plugins: {
-      react: pluginReact,
       'react-hooks': pluginReactHooks as unknown as ESLint.Plugin
     },
     settings: {
@@ -90,3 +89,4 @@ const legacyConfigs: Linter.Config[] = buildCompat(
 );
 
 export default legacyConfigs;
+export { legacyConfigs as 'module.exports' };

@@ -224,7 +224,7 @@ const create: ESLintUtils.RuleCreateAndOptions<
   };
 
   const reportIssue = getContextReportIssue(context);
-  const sourceCode = context.getSourceCode();
+  const sourceCode = context.sourceCode;
 
   return {
     VariableDeclaration: node => {
@@ -237,15 +237,17 @@ const create: ESLintUtils.RuleCreateAndOptions<
       }
 
       // 通过 ESLint Scope API 获取该声明贡献的所有变量
-      const variables = context.sourceCode.getDeclaredVariables(node);
-      // `references` 包含声明本身，因此 <= 1 意味着没有被其它地方使用。
+      const variables = sourceCode.getDeclaredVariables(node);
       const unusedVars = variables.filter(variable => {
         // 如果变量在忽略列表中，跳过（支持字符串精确匹配和正则表达式匹配）
         if (isIgnoredName(variable.name, realOption.ignoredNames)) {
           return false;
         }
-        // 如果变量被使用了，跳过
-        if (variable.references.length > 1) {
+        // declare 声明没有初始化写入，单次读取即为使用。
+        if (
+          variable.references.length > 1 ||
+          (node.declare && variable.references[0]?.isRead())
+        ) {
           return false;
         }
         // 如果变量是函数声明，根据 ignoreFunction 配置决定是否忽略（但不包括解构赋值）
@@ -254,27 +256,17 @@ const create: ESLintUtils.RuleCreateAndOptions<
 
         // 检查是否在解构模式中
         let current: TSESTree.Node | undefined = identifier.parent;
-        let inDestructuring = false;
-
         while (current) {
           // 如果在解构模式中，即使右侧是函数调用也应该检测
           if (
             current.type === AST_NODE_TYPES.ObjectPattern ||
             current.type === AST_NODE_TYPES.ArrayPattern
           ) {
-            inDestructuring = true;
-            break;
+            return true;
           }
           // 找到对应的 declarator
           if (current.type === AST_NODE_TYPES.VariableDeclarator) {
-            // 如果不在解构模式中，且 init 是函数表达式
-            if (!inDestructuring && !isNotFuncExpression(current)) {
-              // 如果配置了 ignoreFunction，则忽略函数类型的变量
-              if (realOption.ignoreFunction) {
-                return false;
-              }
-            }
-            break;
+            return !realOption.ignoreFunction || isNotFuncExpression(current);
           }
           current = current.parent;
         }
@@ -392,4 +384,4 @@ const rule = ESLintUtils.RuleCreator(
   create
 });
 
-export default { name, rule };
+export default { name, rule } as const;

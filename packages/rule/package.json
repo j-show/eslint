@@ -1,5 +1,6 @@
 {
   "name": "eslint-plugin-jshow",
+  "type": "module",
   "version": "1.0.16",
   "description": "ESLint plugin for jshow",
   "keywords": [
@@ -20,6 +21,9 @@
       "require": "./dist/index.cjs"
     }
   },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "vite build",
     "test": "vitest"
@@ -29,13 +33,16 @@
     "typescript-eslint": "catalog:"
   },
   "dependencies": {
+    "@typescript-eslint/types": "catalog:",
+    "@typescript-eslint/utils": "catalog:",
     "eslint": "catalog:",
+    "get-tsconfig": "^4.14.7",
     "typescript-eslint": "catalog:"
   },
   "devDependencies": {
-    "@typescript-eslint/eslint-plugin": "catalog:",
     "@typescript-eslint/parser": "catalog:",
-    "@typescript-eslint/types": "catalog:",
-    "@typescript-eslint/utils": "catalog:"
+    "@typescript/native": "catalog:",
+    "typescript": "catalog:",
+    "unplugin-dts": "^1.1.2"
   }
 }

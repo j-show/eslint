@@ -53,7 +53,7 @@ jShow 是在 MIT 许可下发布的开源项目，完全依赖社区 [backers](h
 这个 monorepo 聚焦于提供完整的 TypeScript ESLint 体验：
 
 - `eslint-config-jshow`：在社区最佳实践之上封装 Prettier 对齐与自研规则。
-- `eslint-plugin-jshow`：实现明确访问修饰符、未使用导入、未使用变量三条规则，并提供可靠的自动修复。
+- `eslint-plugin-jshow`：提供导入路径、排序、成员可见性和未使用代码检查。
 - React/Vue 示例工程帮助快速验证配置效果。
 
 ---
@@ -64,7 +64,7 @@ jShow 是在 MIT 许可下发布的开源项目，完全依赖社区 [backers](h
 ├── packages/
 │   ├── config/                 # eslint-config-jshow 源码
 │   └── rule/                   # eslint-plugin-jshow 源码
-├── scripts/                    # 通用构建脚本（ts-node）
+├── scripts/                    # 版本与发布脚本
 ├── examples/
 │   ├── react/                  # 井字棋示例（React）
 │   └── vue/                    # 井字棋示例（Vue 3）
@@ -77,17 +77,18 @@ jShow 是在 MIT 许可下发布的开源项目，完全依赖社区 [backers](h
 ## 包介绍
 
 - **`eslint-config-jshow`**  
-  继承 `eslint:recommended`、`plugin:@typescript-eslint/recommended`、`prettier`、`plugin:prettier/recommended`，默认启用自研 import/export 排序规则，并提供多套场景化预设（`browser`、`node`、`react`、`vue`、`import`）。
+  继承 `@eslint/js` 和 `typescript-eslint` 的推荐 Flat Config，启用 jShow 规则，提供 TypeScript、浏览器、Node.js、React、Vue 预设和 Prettier 辅助函数。
 
 - **`eslint-plugin-jshow`**  
-  内置并导出以下规则，全部支持 autofix：
+  内置并导出以下规则：
   - `explicit-member-accessibility`
+  - `forbid-import`
   - `sort-export`
   - `sort-import`
   - `unused-import`
   - `unused-variable`
 
-两者都通过 `ts-node` 脚本构建，并从 `dist/` 目录发布。
+`pnpm build:rule` 生成插件入口 `dist/index.mjs` 和 `dist/index.cjs`。每条规则的 ESM 实现（`.mjs`）、CommonJS 实现（`.cjs`）和类型声明（`.d.ts`）都放在 `dist/rules/`。TypeScript 通过 `dist/index.d.ts` 找到各规则的选项类型和消息 ID。项目中直接导入或 `require('eslint-plugin-jshow')` 即可。
 
 ---
 
@@ -96,17 +97,18 @@ jShow 是在 MIT 许可下发布的开源项目，完全依赖社区 [backers](h
 ### 安装依赖
 
 ```
-pnpm add -D eslint eslint-plugin-jshow eslint-config-jshow
+pnpm add -D eslint@^10 eslint-config-jshow typescript-eslint@^8 prettier@^3
+pnpm add -D @typescript/native@npm:typescript@^7 typescript@npm:@typescript/typescript6@^6.0.2
 ```
 
-如果在本地仓库调试，可直接引用 `dist/` 下的相对路径。
+本地示例通过配置包的公开子路径加载预设。
 
 ### 配置 ESLint
 
-在项目根目录创建 `eslint.config.js`（ESLint 9 仅加载 Flat Config）：
+在项目根目录创建 `eslint.config.js`（ESLint 10 仅加载 Flat Config）：
 
 ```js
-import typescriptConfig from 'eslint-config-jshow';
+import typescriptConfig from 'eslint-config-jshow/typescript';
 
 export default [...typescriptConfig];
 ```
@@ -126,27 +128,13 @@ pnpm exec eslint . --report-unused-disable-directives --max-warnings=0
 | 命令 | 说明 |
 | --- | --- |
 | `pnpm build` | 清理旧产物，构建 `packages/rule` 与 `packages/config`，输出到 `dist/`。 |
-| `pnpm test:rule` | 使用 Jest + RuleTester 运行插件测试。 |
-| `pnpm preview:react` / `pnpm preview:vue` | 启动 Vite 示例工程，联调 ESLint。 |
-| `pnpm test:react` / `pnpm test:vue` | 在示例项目内直接运行 ESLint。 |
-
-每个子包也有 `npm run build`，根目录脚本会通过 `ts-node` 调用它们。
+| `pnpm test:rule` | 使用 Vitest + RuleTester 运行插件测试。 |
 
 ---
 
 ## 示例
 
-`examples/react` 与 `examples/vue` 共享本地 `dist/` 中的配置与插件，可借此观察规则行为：
-
-```
-pnpm run preview:react
-pnpm run test:react
-
-pnpm run preview:vue
-pnpm run test:vue
-```
-
-欢迎修改示例代码来验证更多边界。
+两个应用各自安装已发布的预设，并用 ESLint 检查源码。运行方法见[独立示例说明](https://github.com/j-show/eslint/blob/master/README_CN.md#示例项目)。
 
 ---
 
@@ -306,6 +294,29 @@ pnpm run test:vue
 - `order`：控制排序方向，`"asc"` 表示升序，`"desc"` 表示降序。
 
 ---
+
+## forbid-import
+
+在项目的 Flat Config 中显式启用。默认禁止导入路径以 `.ts` 或 `.js` 结尾，`forbidExts` 可覆盖此列表。相对路径和 `tsconfig` 的 `paths` 别名必须指向当前包内，其他包通过 npm 包名导入。
+
+以导入文件最近的 `package.json` 为包边界。路径检查会解析符号链接并识别嵌套包。命中的 tsconfig `paths` 映射中，每个目标都必须在包内，包括通过 `extends` 继承的目标。允许 Node 内置模块、包自身及已安装或已声明的 npm 依赖。仅在 Vite 或 `package.json#imports` 声明的别名会报错。
+
+检查静态导入、类型导入、再导出和路径可以静态求值的动态导入。后缀检查只看导入路径中写出的扩展名，包括动态模板中确定的后缀。例如，磁盘上是 `Button.ts` 时，`import './Button'` 可以通过后缀检查。扩展名匹配忽略大小写，`'vue'` 和 `'.vue'` 等效。查询参数和片段不计入扩展名。`forbidExts: []` 仅关闭后缀检查。
+
+`ignoreFiles` 默认为 `[]`。导入所在的源文件匹配任意一个 glob 时，整条规则都会跳过。相对 glob 以 ESLint 的工作目录为基准，也支持绝对路径 glob。
+
+```js
+import typescriptConfig from 'eslint-config-jshow/typescript';
+
+export default [
+  ...typescriptConfig,
+  {
+    rules: {
+      'jshow/forbid-import': ['error', { ignoreFiles: ['src/generated/**', '**/*.spec.ts'] }]
+    }
+  }
+];
+```
 
 ## unused-import
 

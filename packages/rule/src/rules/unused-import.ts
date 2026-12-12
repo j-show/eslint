@@ -353,8 +353,7 @@ const create: ESLintUtils.RuleCreateAndOptions<
 >['create'] = (context, defaultOptions) => {
   const option = context.options?.[0] || defaultOptions?.[0] || DEFAULT_OPTION;
 
-  // 优先从 context 中获取 sourceCode（早期 ESLint 版本需兼容）
-  const sourceCode = context.sourceCode || context.getSourceCode();
+  const sourceCode = context.sourceCode;
 
   const realOption: ReportOptions = {
     autoFix: (option.autoFix || DEFAULT_OPTION.autoFix) === 'always',
@@ -418,4 +417,4 @@ const rule = ESLintUtils.RuleCreator(
   create
 });
 
-export default { name, rule };
+export default { name, rule } as const;

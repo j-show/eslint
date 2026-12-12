@@ -11,7 +11,7 @@ export const createRuleTester = () => {
     ecmaVersion: 2022,
     ecmaFeatures: { jsx: true },
     sourceType: 'module',
-    tsconfigRootDir: __dirname
+    tsconfigRootDir: import.meta.dirname
   };
 
   const tester = new RuleTester({
@@ -22,8 +22,8 @@ export const createRuleTester = () => {
   });
 
   const run = tester.run;
-  const to = (code: any) =>
-    typeof code === 'string' ? { code, errors: [] } : { errors: [], ...code };
+  const asTestCase = (testCase: any) =>
+    typeof testCase === 'string' ? { code: testCase } : testCase;
 
   const dedupeCases = (cases: any[]) => {
     const seen = new Set<string>();
@@ -42,8 +42,10 @@ export const createRuleTester = () => {
 
   tester.run = (name, rule, { invalid = [], valid = [] }) =>
     run.call(tester, name, rule, {
-      invalid: dedupeCases(flattenDeep(invalid).filter(Boolean).map(to)),
-      valid: dedupeCases(flattenDeep(valid).filter(Boolean).map(to))
+      invalid: dedupeCases(
+        flattenDeep(invalid).filter(Boolean).map(asTestCase)
+      ),
+      valid: dedupeCases(flattenDeep(valid).filter(Boolean).map(asTestCase))
     });
 
   return tester;

@@ -609,7 +609,7 @@ const create: ESLintUtils.RuleCreateAndOptions<
 >['create'] = (context, defaultOptions) => {
   const option = context.options?.[0] || defaultOptions?.[0] || DEFAULT_OPTION;
 
-  const sourceCode = context.getSourceCode();
+  const sourceCode = context.sourceCode;
 
   const realOption: NormalizedOption = {
     autoFix: (option.autoFix || 'always') === 'always',
@@ -660,4 +660,4 @@ const rule = ESLintUtils.RuleCreator(
   create
 });
 
-export default { name, rule };
+export default { name, rule } as const;

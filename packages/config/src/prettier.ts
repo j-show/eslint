@@ -58,3 +58,4 @@ const legacyConfigsFn = async (
 };
 
 export default legacyConfigsFn;
+export { legacyConfigsFn as 'module.exports' };

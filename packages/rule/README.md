@@ -64,7 +64,7 @@ This monorepo delivers a full ESLint experience for TypeScript projects:
 ├── packages/
 │   ├── config/                 # eslint-config-jshow sources
 │   └── rule/                   # eslint-plugin-jshow sources
-├── scripts/                    # Shared build helpers (ts-node entry points)
+├── scripts/                    # Release helpers
 ├── examples/
 │   ├── react/                  # React Tic-Tac-Toe demo using the rules
 │   └── vue/                    # Vue 3 demo using the rules
@@ -77,17 +77,18 @@ This monorepo delivers a full ESLint experience for TypeScript projects:
 ## Packages
 
 - **`eslint-config-jshow`**  
-  Extends `eslint:recommended`, `plugin:@typescript-eslint/recommended`, `prettier`, and `plugin:prettier/recommended`, wires the in-house import/export sorting rules, and exposes flavor presets (`browser`, `node`, `react`, `vue`, `import`).
+  Extends the recommended flat configs from `@eslint/js` and `typescript-eslint`, enables the jShow rules, and provides TypeScript, browser, Node.js, React and Vue presets plus a Prettier helper.
 
 - **`eslint-plugin-jshow`**  
-  Ships five rules with autofix support:
+  Provides these rules:
   - `explicit-member-accessibility`
+  - `forbid-import`
   - `sort-export`
   - `sort-import`
   - `unused-import`
   - `unused-variable`
 
-Both packages are built with `ts-node` scripts and published from `dist/`.
+`pnpm build:rule` keeps `dist/index.mjs` and `dist/index.cjs` as the plugin entry points. Each rule has its own ESM (`.mjs`), CommonJS (`.cjs`), and type declaration (`.d.ts`) file in `dist/rules/`. TypeScript follows `dist/index.d.ts` to the rules’ option types and message IDs. Import or require `eslint-plugin-jshow` to use the plugin.
 
 ---
 
@@ -96,17 +97,18 @@ Both packages are built with `ts-node` scripts and published from `dist/`.
 ### Install
 
 ```
-pnpm add -D eslint eslint-plugin-jshow eslint-config-jshow
+pnpm add -D eslint@^10 eslint-config-jshow typescript-eslint@^8 prettier@^3
+pnpm add -D @typescript/native@npm:typescript@^7 typescript@npm:@typescript/typescript6@^6.0.2
 ```
 
-Use relative `dist/` paths when consuming directly from the repository before publishing to npm.
+The standalone examples import the same public preset paths as consumers.
 
 ### Configure ESLint
 
-Create `eslint.config.js` (ESLint 9 only reads flat configs) and import the preset you need:
+Create `eslint.config.js` (ESLint 10 only reads flat configs) and import the preset you need:
 
 ```js
-import typescriptConfig from 'eslint-config-jshow';
+import typescriptConfig from 'eslint-config-jshow/typescript';
 
 export default [...typescriptConfig];
 ```
@@ -126,27 +128,13 @@ pnpm exec eslint . --report-unused-disable-directives --max-warnings=0
 | Command | Description |
 | --- | --- |
 | `pnpm build` | Clean existing artifacts, build `packages/rule` and `packages/config`, and write outputs to `dist/`. |
-| `pnpm test:rule` | Run the Jest-based RuleTester suite for the plugin. |
-| `pnpm preview:react` / `pnpm preview:vue` | Launch the Vite demos to validate lint feedback interactively. |
-| `pnpm test:react` / `pnpm test:vue` | Run ESLint directly within the example projects. |
-
-Each package also exposes `npm run build`, which the root build script invokes through `ts-node`.
+| `pnpm test:rule` | Run the Vitest-based RuleTester suite for the plugin. |
 
 ---
 
 ## Examples
 
-React and Vue demos live under `examples/` and reuse the local `dist/` artifacts:
-
-```
-pnpm run preview:react   # start Vite dev server for the React demo
-pnpm run test:react      # run ESLint on the React demo
-
-pnpm run preview:vue
-pnpm run test:vue
-```
-
-Feel free to tweak these apps to observe how the rules behave in real scenarios.
+Each app installs the published preset and runs ESLint on its source files. See the [standalone example instructions](https://github.com/j-show/eslint#examples).
 
 ---
 
@@ -319,6 +307,29 @@ Enforces deterministic ordering for batches of `export { ... } from '...'` and `
 - `order`: `"asc"` (default) or `"desc"` controls how module specifiers and aliases are compared within the same export block.
 
 ---
+
+## forbid-import
+
+Enable this rule explicitly in your project's flat config. It forbids `.ts` and `.js` file extensions by default. Override the list with `forbidExts`. Relative paths and tsconfig path aliases must stay inside the importing package. Use npm package names for dependencies.
+
+The nearest `package.json` to the importing file defines its package. Boundary checks follow symlinks and detect nested packages. Each target of a matching tsconfig `paths` entry must stay inside the package, including targets inherited through `extends`. Node built-ins, package self-references, and installed or declared npm dependencies are supported. Aliases defined only in Vite or `package.json#imports` are reported.
+
+The rule checks static imports, type imports, re-exports and statically resolvable dynamic imports. Only suffixes written in the import path are checked, including known suffixes in dynamic templates. For example, `import './Button'` passes the extension check even when the file is `Button.ts`. Extension matching is case-insensitive and accepts both `'vue'` and `'.vue'`. Resource queries and fragments are excluded. An empty `forbidExts` array disables only extension checking.
+
+`ignoreFiles` defaults to `[]`. When the file containing an import matches any of these globs, the whole rule is skipped for that file. Relative globs use ESLint's working directory as their base. Absolute globs are also supported.
+
+```js
+import typescriptConfig from 'eslint-config-jshow/typescript';
+
+export default [
+  ...typescriptConfig,
+  {
+    rules: {
+      'jshow/forbid-import': ['error', { ignoreFiles: ['src/generated/**', '**/*.spec.ts'] }]
+    }
+  }
+];
+```
 
 ## unused-import
 

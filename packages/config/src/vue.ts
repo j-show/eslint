@@ -1,4 +1,4 @@
-import typescriptParser from '@typescript-eslint/parser';
+import typescriptEslint from 'typescript-eslint';
 
 import { type Linter } from 'eslint';
 
@@ -64,7 +64,7 @@ const legacyConfigs: Linter.Config[] = buildCompat(
     languageOptions: {
       parser: vueParser,
       parserOptions: {
-        parser: typescriptParser,
+        parser: typescriptEslint.parser,
         extraFileExtensions: ['.vue']
       },
 
@@ -100,3 +100,4 @@ const legacyConfigs: Linter.Config[] = buildCompat(
 );
 
 export default legacyConfigs;
+export { legacyConfigs as 'module.exports' };
