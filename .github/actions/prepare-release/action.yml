@@ -2,7 +2,7 @@ name: Prepare npm release
 description: Build the selected package, save its publishable tarball and push its version commit.
 inputs:
   package:
-    description: Workspace directory name (rule or config)
+    description: Workspace directory name (rule, config or ox-config)
     required: true
   git-token:
     description: Token with permission to push the version commit to master
@@ -38,13 +38,14 @@ runs:
       run: |
         case "$PACKAGE" in
           rule) kind=plugin ;;
-          config)
-            kind=config
-            plugin_version=$(node -p "require('./packages/rule/package.json').version")
-            npm view "eslint-plugin-jshow@$plugin_version" version
-            ;;
+          config) kind=config ;;
+          ox-config) kind=oxconfig ;;
           *) echo "Unknown release package: $PACKAGE" >&2; exit 1 ;;
         esac
+        if [[ "$PACKAGE" != rule ]]; then
+          plugin_version=$(node -p "require('./packages/rule/package.json').version")
+          npm view "eslint-plugin-jshow@$plugin_version" version
+        fi
 
         manifest="packages/$PACKAGE/package.json"
         node scripts/upgrade.mjs -p "$PACKAGE"
@@ -57,6 +58,21 @@ runs:
 
         node scripts/release.mjs -p "$PACKAGE"
         pnpm --dir "packages/$PACKAGE" pack --out "$RUNNER_TEMP/release.tgz"
+
+    - name: Check Oxlint tarball with the published plugin
+      if: inputs.package == 'ox-config'
+      shell: bash
+      run: |
+        oxlint_version=$(node -p "require('./packages/ox-config/node_modules/oxlint/package.json').version")
+        cd "$(mktemp -d)"
+        echo '{"private":true,"type":"module"}' > package.json
+        pnpm add -D "$RUNNER_TEMP/release.tgz" "oxlint@$oxlint_version"
+        cat > oxlint.config.ts <<'EOF'
+        import preset from 'oxlint-config-jshow';
+        export default { extends: [preset], rules: { 'jshow/forbid-import': 'error' } };
+        EOF
+        echo 'export const ready = true;' > index.ts
+        pnpm exec oxlint --deny-warnings index.ts
 
     - uses: actions/upload-artifact@v7
       with:

@@ -40,7 +40,7 @@ const legacyConfigs: Linter.Config[] = buildCompat(
   ...browserConfigs,
   ...vueRecommendeds,
   {
-    files: ['**/*.ts'],
+    files: ['**/*.ts', '**/*.vue'],
     rules: {
       'jshow/sort-import': [
         'error',
@@ -74,21 +74,6 @@ const legacyConfigs: Linter.Config[] = buildCompat(
       'no-undef': 'off',
 
       '@typescript-eslint/no-unused-vars': 'off',
-
-      'jshow/sort-import': [
-        'error',
-        {
-          groups: [
-            ['^vue', '^@vue'],
-            ['^element', '^@element'],
-            ['^@jshow/'],
-            ['^\\u0000', '^@?[a-zA-Z]'],
-            ['^@/'],
-            ['^\\.\\./'],
-            ['^\\./']
-          ]
-        }
-      ],
 
       'vue/component-api-style': ['error', ['script-setup', 'composition']],
       'vue/multi-word-component-names': ['warn'],

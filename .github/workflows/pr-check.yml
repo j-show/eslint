@@ -28,11 +28,17 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
 
-      - name: Test rule
-        run: pnpm run test:rule
-
       - name: Check plugin bundles and declarations
-        run: pnpm --filter eslint-plugin-jshow test:dist
+        run: pnpm --filter eslint-plugin-jshow test
+
+      - name: Test Oxlint presets with the built plugin
+        run: pnpm --filter oxlint-config-jshow test
+
+      - name: Lint the standalone Oxlint example
+        working-directory: examples/oxlint
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm lint
 
   lint-examples:
     if: github.event.pull_request.base.ref == 'master'

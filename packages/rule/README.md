@@ -5,391 +5,92 @@
 </p>
 <h1 align="center">eslint-plugin-jshow</h1>
 
-[![pro-ci]][pro-travisci]
-[![pro-co]][pro-codecov]
-[![pro-dm]][pro-npm]
-[![pro-ver]][pro-npm]
-
-[![pro-lic]][pro-npm]
-[![pro-ct]][pro-chat]
-
-[pro-github]: https://github.com/j-show/eslint-jshow
-[pro-npm]: https://npmjs.com/package/eslint-plugin-jshow
-[pro-chat]: https://gitter.im/j-show/eslint-plugin-jshow
-[pro-travisci]: https://travis-ci.org/j-show/eslint-plugin-jshow
-[pro-codecov]: https://codecov.io/github/j-show/eslint-plugin-jshow?branch=master
-[pro-issue]: https://github.com/j-show/eslint-plugin-jshow/issues
-
-[pro-ci]: https://img.shields.io/travis/j-show/eslint-plugin-jshow/master.svg
-[pro-co]: https://img.shields.io/codecov/c/github/j-show/eslint-plugin-jshow/master.svg
-[pro-ver]: https://img.shields.io/npm/v/eslint-plugin-jshow.svg
-[pro-lic]: https://img.shields.io/npm/l/eslint-plugin-jshow.svg
-[pro-dm]: https://img.shields.io/npm/dm/eslint-plugin-jshow.svg
-[pro-ct]: https://img.shields.io/gitter/room/j-show/eslint-plugin-jshow.svg
-
 <p align="center">
 	English | <a href="./README_CN.md">简体中文</a>
 </p>
 
----
+Six ESLint rules for class member accessibility, import boundaries, sorting and unused bindings. The jShow ESLint and Oxlint presets register the plugin. To select individual rules in your own ESLint 10 flat config, use the setup below.
 
-## Supporting
+## Usage
 
-jShow is an MIT-licensed open-source project sustained entirely by generous [backers](https://github.com/j-show/jShow/blob/master/BACKERS.md). If you would like to join them:
-
-- [Sponsor via Patreon](https://www.patreon.com/jshow) to fund the maintainer directly.
-- [Donate on Open Collective](https://opencollective.com/jshow) for transparent expense tracking that benefits contributors and community events.
-
-### Patreon vs. Open Collective
-
-- Patreon contributions go straight to the maintainer behind [eslint-plugin-jshow][pro-github].
-- Open Collective pools funds, publishes receipts, and reimburses work or events for the broader community.
-- Both options publicly acknowledge your name/logo.
-
----
-
-## Overview
-
-This monorepo delivers a full ESLint experience for TypeScript projects:
-
-- `eslint-config-jshow` extends industry-standard presets, applies Prettier alignment, and wires the custom rules automatically.
-- `eslint-plugin-jshow` provides specialized rules that enforce explicit accessibility, remove unused imports, and clean unused variables with safe autofixers.
-- React/Vue example apps showcase how the configuration behaves in real projects.
-
----
-
-## Repository Layout
-
+```sh
+pnpm add -D eslint@^10 eslint-plugin-jshow typescript-eslint@^8 typescript@npm:@typescript/typescript6@^6.0.2
 ```
-├── packages/
-│   ├── config/                 # eslint-config-jshow sources
-│   └── rule/                   # eslint-plugin-jshow sources
-├── scripts/                    # Release helpers
-├── examples/
-│   ├── react/                  # React Tic-Tac-Toe demo using the rules
-│   └── vue/                    # Vue 3 demo using the rules
-├── dist/                       # Generated packages after build
-└── ...
-```
-
----
-
-## Packages
-
-- **`eslint-config-jshow`**  
-  Extends the recommended flat configs from `@eslint/js` and `typescript-eslint`, enables the jShow rules, and provides TypeScript, browser, Node.js, React and Vue presets plus a Prettier helper.
-
-- **`eslint-plugin-jshow`**  
-  Provides these rules:
-  - `explicit-member-accessibility`
-  - `forbid-import`
-  - `sort-export`
-  - `sort-import`
-  - `unused-import`
-  - `unused-variable`
-
-`pnpm build:rule` keeps `dist/index.mjs` and `dist/index.cjs` as the plugin entry points. Each rule has its own ESM (`.mjs`), CommonJS (`.cjs`), and type declaration (`.d.ts`) file in `dist/rules/`. TypeScript follows `dist/index.d.ts` to the rules’ option types and message IDs. Import or require `eslint-plugin-jshow` to use the plugin.
-
----
-
-## Getting Started
-
-### Install
-
-```
-pnpm add -D eslint@^10 eslint-config-jshow typescript-eslint@^8 prettier@^3
-pnpm add -D @typescript/native@npm:typescript@^7 typescript@npm:@typescript/typescript6@^6.0.2
-```
-
-The standalone examples import the same public preset paths as consumers.
-
-### Configure ESLint
-
-Create `eslint.config.js` (ESLint 10 only reads flat configs) and import the preset you need:
 
 ```js
-import typescriptConfig from 'eslint-config-jshow/typescript';
+// eslint.config.mjs
+import jshow from 'eslint-plugin-jshow';
+import tseslint from 'typescript-eslint';
 
-export default [...typescriptConfig];
+export default [{
+  files: ['**/*.{ts,tsx}'],
+  languageOptions: { parser: tseslint.parser },
+  plugins: { jshow },
+  rules: {
+    'jshow/sort-import': ['error', { autoFix: false }],
+    'jshow/forbid-import': ['error', { ignoreFiles: ['src/generated/**'] }]
+  }
+}];
 ```
 
-Swap the import with `eslint-config-jshow/react`, `eslint-config-jshow/vue`, `eslint-config-jshow/browser`, or `eslint-config-jshow/node` depending on the runtime.
-
-### Run ESLint
-
-```
-pnpm exec eslint . --report-unused-disable-directives --max-warnings=0
-```
-
----
-
-## Scripts
-
-| Command | Description |
-| --- | --- |
-| `pnpm build` | Clean existing artifacts, build `packages/rule` and `packages/config`, and write outputs to `dist/`. |
-| `pnpm test:rule` | Run the Vitest-based RuleTester suite for the plugin. |
-
----
-
-## Examples
-
-Each app installs the published preset and runs ESLint on its source files. See the [standalone example instructions](https://github.com/j-show/eslint#examples).
-
----
-
-## Development Workflow
-
-1. Modify sources inside `packages/rule` or `packages/config`.
-2. Run `pnpm build` to regenerate the distributable artifacts (metadata such as `{TARGET_NAME}`/`{TARGET_VERSION}` is injected here).
-3. Execute `pnpm test:rule` to keep the rule suite green.
-4. Optionally open the example apps for a manual smoke test.
-
----
-
-## Questions
-
-The [issue tracker][pro-issue] is **exclusively** for bug reports and feature requests.
-
----
-
-# Rules Details
+Run `pnpm exec eslint .` for diagnostics. Add `--fix` to apply enabled fixes. The ESM default export and CommonJS entry share declarations with types for each rule.
 
 ## explicit-member-accessibility
 
-External eslint build-in rule (explicit-member-accessibility), allow custom accessibility with fix error code
+Checks accessibility modifiers on class members. Policies can be set per member kind. The parameter property check applies to `readonly` constructor parameters.
 
-** default rule options **
-
-```json
-{
-	"plugins": ["jshow"],
-	"rules": {
-		"jshow/explicit-member-accessibility": [
-			"error",
-			{
-				"accessibility": "explicit",
-				"staticAccessibility": "no-accessibility",
-				"fixWith": "protected",
-				"overrides": {
-					"constructors": "no-public"
-				}
-			}
-		]
-	}
-}
-```
-
-- `accessibility`: Set whether to detect accessibility for properties / fields / methods / constructors / parameter properties.
-
-	```ts
-	enum Accessibility {
-		// off explicit
-		"off",
-		// [default] explicit accessibility
-		"explicit",
-		// explicit accessibility and remove public accessibility
-		"no-public"
-	}
-	```
-
-- `staticAccessibility`: Set whether to detect accessibility for static properties
-
-	```ts
-	enum StaticAccessibility {
-		// off explicit
-		"off",
-		// explicit accessibility
-		"explicit",
-		// [default] explicit accessibility and remove accessibility,
-		"no-accessibility"
-	}
-	```
-
-- `fixWith`: When accessibility is empty, use [fixWith] filled
-
-	```ts
-	enum FixWith {
-		"private",
-		"protected", // [default]
-		"public"
-	}
-	```
-
-- `ignoredNames`: When explicit accessibility is error, ignore these names
-
-- `overrides`: Override default accessibility for specific names
-
-	- Specific names:
-		- `constructors`: Override accessibility for constructors, default is `no-public`
-		- `parameterProperties`: Override accessibility for parameter properties, default is `explicit` and `fixWith` is `public`
-		- `properties`: Override accessibility for properties / fields, default is `off`
-		- `accessors`: Override accessibility for accessors, default is `explicit`
-		- `methods`: Override accessibility for methods, default is `explicit`
-
-	- Allows simple configuration, just like `accessibility`.
-
-	- Advanced usage has the following options:
-
-		```ts
-		{
-			accessibility: 'explicit';
-			fixWith: AccessibilityFixWith;
-			ignoredNames?: string[];
-		}
-		// or
-		{
-			accessibility: 'no-public';
-			ignoredNames?: string[];
-		}
-		```
----
-
-## sort-import
-
-Keeps `import` declarations grouped and ordered deterministically, mirroring `eslint-plugin-simple-import-sort` while remaining inside the `jshow` plugin.
-
-** default rule options **
-
-```json
-{
-	"plugins": ["jshow"],
-	"rules": {
-		"jshow/sort-import": [
-			"error",
-			{
-				"autoFix": "always",
-				"order": "asc",
-				"groups": [
-					["^node:"],
-					["^\\u0000"],
-					["^@?[a-zA-Z]"],
-					["^@/"],
-					["^\\.\\./"],
-					["^\\./"]
-				],
-				"clusters": [0, 0, 0, 0, 0, 0]
-			}
-		]
-	}
-}
-```
-
-- `autoFix`: `"always"` (default) rewrites misplaced imports and blank lines. Set to `"off"` to only report.
-- `order`: `"asc"` (default) or `"desc"` determines how paths are sorted inside each group.
-- `groups`: Array of RegExp string arrays. Each inner array represents a group and the first matching pattern wins. Any import that does not match a custom group is appended after the declared groups. A single blank line is always inserted between different groups.
-- `clusters`: Mirrors the `groups` array one-to-one and only affects spacing inside a group. Values `0/1/2` mean “keep compact”, “add one blank line below”, and “add one blank line both above and below”; any other number falls back to `0`. If the cluster padding meets the mandatory blank line between groups, the rule collapses the duplicate spacing back to a single blank line.
-
----
-
-## sort-export
-
-Enforces deterministic ordering for batches of `export { ... } from '...'` and `export * from '...'` declarations, replacing `eslint-plugin-simple-import-sort/exports` with a native implementation.
-
-** default rule options **
-
-```json
-{
-	"plugins": ["jshow"],
-	"rules": {
-		"jshow/sort-export": [
-			"error",
-			{
-				"autoFix": "always",
-				"order": "asc"
-			}
-		]
-	}
-}
-```
-
-- `autoFix`: `"always"` (default) rewrites misordered export declarations. Set to `"off"` to only report violations.
-- `order`: `"asc"` (default) or `"desc"` controls how module specifiers and aliases are compared within the same export block.
-
----
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `accessibility` | `'explicit'` | Require an explicit modifier. Use `'no-public'` to remove explicit `public` or `'off'` to skip the check. |
+| `staticAccessibility` | `'no-accessibility'` | Remove accessibility modifiers from static members. Also accepts `'explicit'` and `'off'`. |
+| `fixWith` | `'protected'` | Modifier to insert when one is missing. Also accepts `'public'` and `'private'`. |
+| `ignoredNames` | `[]` | Skip the listed member names. |
+| `overrides` | `{ constructors: 'no-public' }` | Set a strategy or an object with `accessibility`, `fixWith` and `ignoredNames` for `constructors`, `parameterProperties`, `properties`, `accessors` or `methods`. |
 
 ## forbid-import
 
-Enable this rule explicitly in your project's flat config. It forbids `.ts` and `.js` file extensions by default. Override the list with `forbidExts`. Relative paths and tsconfig path aliases must stay inside the importing package. Use npm package names for dependencies.
+Enable this rule explicitly to check static imports, type imports, re-exports and statically resolvable dynamic imports. For a dynamic template with an unknown target, it checks any written suffix.
 
-The nearest `package.json` to the importing file defines its package. Boundary checks follow symlinks and detect nested packages. Each target of a matching tsconfig `paths` entry must stay inside the package, including targets inherited through `extends`. Node built-ins, package self-references, and installed or declared npm dependencies are supported. Aliases defined only in Vite or `package.json#imports` are reported.
+The importing file’s nearest `package.json` defines the package boundary. Relative paths and every target of a matching tsconfig `paths` entry (including inherited mappings) must stay within that package, accounting for symlinks and nested packages. Node built-ins, package self-references and declared or installed dependencies are allowed. Aliases defined only in Vite or `package.json#imports` are reported.
 
-The rule checks static imports, type imports, re-exports and statically resolvable dynamic imports. Only suffixes written in the import path are checked, including known suffixes in dynamic templates. For example, `import './Button'` passes the extension check even when the file is `Button.ts`. Extension matching is case-insensitive and accepts both `'vue'` and `'.vue'`. Resource queries and fragments are excluded. An empty `forbidExts` array disables only extension checking.
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `forbidExts` | `['ts', 'js']` | Match written suffixes, ignoring case, queries and fragments. Both `'vue'` and `'.vue'` work. Use `[]` to disable only this check. Both `import './Button'` and a dependency name such as `decimal.js` pass the extension check. |
+| `ignoreFiles` | `[]` | Skip the rule when the importing file matches any glob. Patterns can be absolute or relative to the linter’s working directory, e.g. `src/generated/**`. |
 
-`ignoreFiles` defaults to `[]`. When the file containing an import matches any of these globs, the whole rule is skipped for that file. Relative globs use ESLint's working directory as their base. Absolute globs are also supported.
+## sort-import
 
-```js
-import typescriptConfig from 'eslint-config-jshow/typescript';
+Groups imports with one blank line between groups. The default order is `node:`-prefixed imports, side effects, third-party modules, `@/` aliases, parent paths and sibling paths.
 
-export default [
-  ...typescriptConfig,
-  {
-    rules: {
-      'jshow/forbid-import': ['error', { ignoreFiles: ['src/generated/**', '**/*.spec.ts'] }]
-    }
-  }
-];
-```
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `autoFix` | `true` | Set to `false` to report ordering or spacing issues without fixing them. |
+| `order` | `'asc'` | Sort paths within each pattern in ascending or descending (`'desc'`) order. |
+| `groups` | The six groups above | Arrays of regex strings. The first matching pattern wins. Unmatched imports go last. |
+| `clusters` | `0` per group | Within-group spacing. Use `0` for compact imports, `1` for a blank line after an import and `2` for a blank line before and after. |
+
+## sort-export
+
+Sorts consecutive `export { … } from` and `export * from` declarations, and can merge named re-exports from the same module. Set `order` to `'asc'` (default) or `'desc'`. This rule accepts `'always'` (default) or `'off'` for `autoFix`.
 
 ## unused-import
 
-Automatically prunes `import` specifiers that never get referenced. When every specifier in a statement is unused the rule removes the entire `import`.
+Removes unused import specifiers. The fix removes the entire statement when all its specifiers are unused.
 
-** default rule options **
-
-```json
-{
-	"plugins": ["jshow"],
-	"rules": {
-		"jshow/unused-import": [
-			"warn",
-			{
-				"autoFix": "always",
-				"ignoredNames": ["^_"],
-				"ignoreJSDoc": true
-			}
-		]
-	}
-}
-```
-
-- `autoFix`: `"always"` (default) deletes unused specifiers automatically. Set to `"off"` if you only need diagnostics.
-- `ignoredNames`: members matching these names are always ignored. Supports exact string matching or regex patterns (e.g., `"^_"` matches any identifier starting with underscore). Use this when `_` or other conventions mark intentionally unused imports.
-- `ignoreJSDoc`: `true` (default) skips checking JSDoc comments for references. Set to `false` to consider JSDoc references (e.g., `@link`, `@see`, `@type`) when determining if an import is used.
-
----
+- `autoFix` defaults to `'always'`. Set it to `'off'` for diagnostics only.
+- `ignoredNames` defaults to `['^_']` and accepts names or regex strings to skip.
+- `ignoreJSDoc` defaults to `true`. Set it to `false` to count JSDoc references as uses.
 
 ## unused-variable
 
-Targets unused variable declarations, including destructured bindings. The fixer removes the smallest range necessary (identifier, declarator, or whole statement) to keep the file syntactically valid.
+Checks unused variables and destructured bindings. See [unused-import](#unused-import) for `autoFix` and `ignoredNames`. With the default `ignoreFunction: true`, the rule skips ordinary variables initialized with function expressions, calls or `await`. Set it to `false` to include them. This option does not affect destructured bindings.
 
-** default rule options **
+## Sponsorship
 
-```json
-{
-	"plugins": ["jshow"],
-	"rules": {
-		"jshow/unused-variable": [
-			"warn",
-			{
-				"autoFix": "always",
-				"ignoredNames": ["^_"],
-				"ignoreFunction": true
-			}
-		]
-	}
-}
-```
-
-- `autoFix`: `"always"` attempts to remove the unused declaration; `"off"` only reports.
-- `ignoredNames`: whitelist of identifiers that should never trigger the rule. Supports exact string matching or regex patterns (e.g., `"^_"` matches any identifier starting with underscore). Defaults to `["^_"]`.
-- `ignoreFunction`: `true` (default) ignores variables initialized with function expressions, call expressions, or await expressions. Set to `false` to also check and remove unused function variables. Note: variables in destructuring patterns are always checked regardless of this option.
----
+[Patreon](https://www.patreon.com/jshow) · [Open Collective](https://opencollective.com/jshow)
 
 ## License
 
-[MIT](http://opensource.org/licenses/MIT)
-
----
+[MIT](../../LICENSE)
 
 **Copyright (c) 2022 jShow.org**

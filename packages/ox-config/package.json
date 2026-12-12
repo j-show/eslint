@@ -1,0 +1,53 @@
+{
+  "name": "oxlint-config-jshow",
+  "version": "0.1.0",
+  "description": "Shared jShow Oxlint presets for TypeScript, Node.js, browsers, React and Vue",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/j-show/eslint.git",
+    "directory": "packages/ox-config"
+  },
+  "files": [
+    "presets",
+    "index.mjs",
+    "index.d.ts",
+    "preset.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    },
+    "./typescript": {
+      "types": "./preset.d.ts",
+      "default": "./presets/typescript.mjs"
+    },
+    "./browser": {
+      "types": "./preset.d.ts",
+      "default": "./presets/browser.mjs"
+    },
+    "./node": {
+      "types": "./preset.d.ts",
+      "default": "./presets/node.mjs"
+    },
+    "./react": {
+      "types": "./preset.d.ts",
+      "default": "./presets/react.mjs"
+    },
+    "./vue": {
+      "types": "./preset.d.ts",
+      "default": "./presets/vue.mjs"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "eslint-plugin-jshow": "workspace:*"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.97.0"
+  }
+}

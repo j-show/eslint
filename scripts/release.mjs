@@ -67,12 +67,12 @@ if (!rootPackageJson) {
 
 packageJson.license = rootPackageJson.license;
 packageJson.homepage = rootPackageJson.homepage;
-packageJson.repository = rootPackageJson.repository;
+packageJson.repository ??= rootPackageJson.repository;
 packageJson.bugs = rootPackageJson.bugs;
 
 delete packageJson.devDependencies;
 
-if (options.package === 'config') {
+if (options.package === 'config' || options.package === 'ox-config') {
   const rulePackageJson = readPackageJson(
     path.join(__dirname, '../packages/rule/package.json')
   );

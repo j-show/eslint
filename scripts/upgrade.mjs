@@ -56,14 +56,14 @@ const options = (() => {
 if (!options.package) {
   console.error('错误: 缺少 -p 参数');
   console.error(
-    '用法: node upgrade-version.js -p <config|rule> [-v <version>]'
+    '用法: node scripts/upgrade.mjs -p <rule|config|ox-config> [-v <version>]'
   );
   process.exit(1);
 }
 
-if (options.package !== 'config' && options.package !== 'rule') {
+if (!['rule', 'config', 'ox-config'].includes(options.package)) {
   console.error(
-    `错误: -p 参数值必须是 "config" 或 "rule"，当前值: ${options.package}`
+    `错误: 未知的发布包目录: ${options.package}`
   );
   process.exit(1);
 }

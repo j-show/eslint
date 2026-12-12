@@ -24,9 +24,7 @@
     "build:rule": "pnpm -F eslint-plugin-jshow build",
     "upgrade:all": "pnpm upgrade:rule && pnpm upgrade:config",
     "upgrade:config": "node ./scripts/upgrade.mjs -p config",
-    "upgrade:rule": "node ./scripts/upgrade.mjs -p rule",
-    "test": "pnpm test:rule",
-    "test:rule": "pnpm -F eslint-plugin-jshow test --run"
+    "upgrade:rule": "node ./scripts/upgrade.mjs -p rule"
   },
   "devDependencies": {
     "@types/node": "^22",

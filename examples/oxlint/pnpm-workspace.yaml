@@ -1,0 +1,8 @@
+packages: []
+
+overrides:
+  eslint-plugin-jshow: link:../../packages/rule
+  oxlint-config-jshow: link:../../packages/ox-config
+
+allowBuilds:
+  esbuild: true
