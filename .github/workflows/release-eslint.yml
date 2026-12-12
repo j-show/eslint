@@ -1,0 +1,37 @@
+name: release-eslint
+
+on: workflow_dispatch
+
+concurrency:
+  group: eslint-npm-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-release
+        with:
+          package: rule
+          git-token: ${{ secrets.GIT_TOKEN }}
+
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-package
+      - run: npm publish ./release.tgz --provenance --access public

@@ -218,7 +218,21 @@ export default [
 2. 在 `packages/config` 或 `packages/rule` 中修改源码。
 3. `pnpm build` 生成最新 `dist/`。
 4. `pnpm test:rule`、`pnpm test:react`、`pnpm test:vue` 验证规则与配置。
-5. 根据需要在 `examples/` 中添加额外场景。
+
+---
+
+## 发布到 npm
+
+在 GitHub Actions 中选择工作流，点击 **Run workflow** 并选择 `master`。每次运行将目标包的补丁版本加一。
+
+| 工作流 | npm 包 | 版本提交信息 |
+| --- | --- | --- |
+| `release-eslint` | `eslint-plugin-jshow` | `chore: release plugin <version>` |
+| `release-config` | `eslint-config-jshow` | `chore: release config <version>` |
+
+配置包依赖 `master` 中记录的插件版本。两个包都要更新时，请先发布插件。如果 npm 上传失败，选择 **Re-run failed jobs** 可用相同版本的归档重试。
+
+已有的 `GIT_TOKEN` 需要具备向 `master` 推送版本提交的权限。两个 npm 包的 Trusted Publisher 设置需要分别允许 `j-show/eslint` 的 `release-eslint.yml` 和 `release-config.yml` 直接发布。[npm 可信发布文档](https://docs.npmjs.com/trusted-publishers/)
 
 ---
 

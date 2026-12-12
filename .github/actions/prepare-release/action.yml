@@ -1,0 +1,72 @@
+name: Prepare npm release
+description: Build the selected package, save its publishable tarball and push its version commit.
+inputs:
+  package:
+    description: Workspace directory name (rule or config)
+    required: true
+  git-token:
+    description: Token with permission to push the version commit to master
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Check release branch
+      if: github.ref != 'refs/heads/master'
+      shell: bash
+      run: |
+        echo "::error::Select master in Run workflow to release this package."
+        exit 1
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+    - uses: pnpm/action-setup@v6
+      with:
+        version: 11.1.2
+
+    - name: Install release dependencies
+      shell: bash
+      run: |
+        rm -f .npmrc
+        pnpm install --frozen-lockfile --ignore-scripts
+
+    - name: Build release tarball
+      shell: bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+      run: |
+        case "$PACKAGE" in
+          rule) kind=plugin ;;
+          config)
+            kind=config
+            plugin_version=$(node -p "require('./packages/rule/package.json').version")
+            npm view "eslint-plugin-jshow@$plugin_version" version
+            ;;
+          *) echo "Unknown release package: $PACKAGE" >&2; exit 1 ;;
+        esac
+
+        manifest="packages/$PACKAGE/package.json"
+        node scripts/upgrade.mjs -p "$PACKAGE"
+        version=$(node -p "require('./$manifest').version")
+        name=$(node -p "require('./$manifest').name")
+        pnpm --filter "${name}..." run build
+
+        git add -- "$manifest"
+        git -c user.name=jShow -c user.email=dev@jshow.org commit -m "chore: release $kind $version"
+
+        node scripts/release.mjs -p "$PACKAGE"
+        pnpm --dir "packages/$PACKAGE" pack --out "$RUNNER_TEMP/release.tgz"
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: release-package
+        path: ${{ runner.temp }}/release.tgz
+        if-no-files-found: error
+        overwrite: true
+
+    - name: Push version commit
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.git-token }}
+      run: git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/master

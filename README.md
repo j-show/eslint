@@ -218,7 +218,21 @@ Both demos consume the local build artifacts; run `pnpm preview:*` for manual te
 2. Modify sources under `packages/config` or `packages/rule`.
 3. `pnpm build` to refresh distributable outputs.
 4. `pnpm test:rule` plus `pnpm test:react` / `pnpm test:vue` to validate the rules and presets.
-5. Use the example apps for additional reproduction cases before publishing.
+
+---
+
+## Releasing to npm
+
+In GitHub Actions, select a workflow and choose **Run workflow** on `master`. Each run increments the selected package's patch version.
+
+| Workflow | npm package | Version commit |
+| --- | --- | --- |
+| `release-eslint` | `eslint-plugin-jshow` | `chore: release plugin <version>` |
+| `release-config` | `eslint-config-jshow` | `chore: release config <version>` |
+
+The config package pins the plugin version recorded on `master`. If both packages need a release, publish the plugin first. If the npm upload fails, choose **Re-run failed jobs** to publish the saved tarball for the same version.
+
+The existing `GIT_TOKEN` must be able to push version commits to `master`. In each npm package's Trusted Publisher settings, allow direct publishing from `j-show/eslint` with the matching workflow filename, `release-eslint.yml` or `release-config.yml`. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
 
 ---
 
